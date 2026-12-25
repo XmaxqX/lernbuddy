@@ -76,7 +76,7 @@ function reply(options: LanguageModelV4CallOptions): LanguageModelV4Content[] {
   const opening = tutorTurns.length === 0;
   const photo = talk.at(-1)?.role === "user" && (talk.at(-1)?.content as { type: string }[]).some((part) => part.type === "file");
   const text = (value: string): LanguageModelV4Content[] => [
-    { type: "text", text: [opening ? texts.note : "", photo ? texts.photo : "", value.replace("[1]", source ? `[${source}]` : "")].filter(Boolean).join("\n\n") },
+    { type: "text", text: [opening ? texts.note : "", photo ? texts.photo : "", value.replace(" [1]", source ? ` [${source}]` : "")].filter(Boolean).join("\n\n") },
   ];
 
   if (/^(Quiz|Exam)/.test(mode)) {

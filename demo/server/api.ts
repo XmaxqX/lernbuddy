@@ -21,6 +21,10 @@ const ROUTES: [pattern: RegExp, names: string[], load: () => Promise<RouteModule
   [/^\/api\/account\/export$/, [], () => import("@/app/api/account/export/route")],
 ];
 
+export function loadRoutes() {
+  for (const [, , load] of ROUTES) void load();
+}
+
 async function answer(path: string, init: RequestInit = {}): Promise<Response> {
   const url = new URL(path, "https://demo.invalid");
   const method = (init.method ?? "GET") as "GET" | "POST";
@@ -68,7 +72,7 @@ document.addEventListener("click", (event) => {
 
 /** Why a file didn't open. The demo menu tells the visitor. */
 export interface FileProblem {
-  reason: "missing" | "embedded" | "blocked";
+  reason: "missing" | "blocked";
   address?: string;
 }
 const report = (detail: FileProblem) => dispatchEvent(new CustomEvent("demo:file", { detail }));
@@ -77,7 +81,6 @@ async function openFile(path: string) {
   const response = await answer(path);
   const stored = response.headers.get("location");
   if (!stored && !response.ok) report({ reason: "missing" });
-  else if (window.self !== window.top) report({ reason: "embedded" });
   else if (stored) {
     // Safari only allows a new tab right after the tap, and reading the file took a moment.
     if (!window.open(stored, "_blank")) report({ reason: "blocked", address: stored });

@@ -30,7 +30,6 @@ const TEXT = {
     code: "Code auf GitHub",
     loginHint: "In der Demo geht jede E-Mail-Adresse und jeder Code.",
     missing: "Die Dateien von Mia gibt es in der Demo nicht. Deine eigenen kannst du öffnen.",
-    embedded: "Öffnen und Herunterladen geht in dieser Vorschau nicht, auf der Website schon.",
     blocked: "Die Datei ist bereit.",
     open: "Öffnen",
   },
@@ -48,7 +47,6 @@ const TEXT = {
     code: "Code on GitHub",
     loginHint: "In the demo any email address and any code will do.",
     missing: "Mia's files don't exist in the demo. You can open your own.",
-    embedded: "Opening and downloading doesn't work in this preview, but it does on the website.",
     blocked: "The file is ready.",
     open: "Open",
   },
@@ -60,6 +58,7 @@ export function DemoMenu() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const calling = /^\/call\/./.test(path);
+  const atTheTop = /^\/(call|chat)\/./.test(path); // the bottom belongs to the buttons and the newest message
 
   useEffect(() => {
     const explain = (event: Event) => {
@@ -94,7 +93,7 @@ export function DemoMenu() {
         onClick={() => setOpen(true)}
         className={cn(
           "fixed right-3 z-40 min-h-9 rounded-full border border-foreground/15 bg-marker px-3.5 text-sm font-semibold shadow-sm md:right-4",
-          calling ? "top-17" : "bottom-20 md:bottom-4",
+          atTheTop ? "top-21" : "bottom-20 md:bottom-4",
         )}
       >
         Demo

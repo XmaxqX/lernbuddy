@@ -40,15 +40,15 @@ export function usedCitations(text: string, available: Citation[]): Citation[] {
     .map(({ n, documentId, documentName, pageStart, pageEnd, heading }) => ({ n, documentId, documentName, pageStart, pageEnd, heading }));
 }
 
-/** Makes markers clickable: [2] becomes a link to #source-2, unknown ones disappear. */
+/** Makes markers clickable: [2] becomes a link to #source-2, unknown ones disappear with the space before them. */
 export function linkCitations(markdown: string, citations: Pick<Citation, "n">[]): string {
   const known = new Set(citations.map((citation) => citation.n));
-  return markdown.replace(MARKER, (_, list: string) =>
-    list
+  return markdown.replace(new RegExp(`( ?)${MARKER.source}`, "g"), (_, space: string, list: string) => {
+    const links = list
       .split(",")
       .map(Number)
       .filter((n) => known.has(n))
-      .map((n) => `[${n}](#source-${n})`)
-      .join(" "),
-  );
+      .map((n) => `[${n}](#source-${n})`);
+    return links.length > 0 ? space + links.join(" ") : "";
+  });
 }

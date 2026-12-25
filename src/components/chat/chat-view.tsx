@@ -164,7 +164,13 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
             </p>
           ) : null}
           <div className="ml-auto flex">
-            <Button variant="ghost" size="icon" aria-label={t("settings")} className="relative" onClick={() => setSettingsOpen(true)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={documentIds.length > 0 ? `${t("settings")}, ${documentIds.length}` : t("settings")}
+              className="relative"
+              onClick={() => setSettingsOpen(true)}
+            >
               <BookOpen aria-hidden />
               {documentIds.length > 0 ? (
                 <span aria-hidden className="absolute top-1 right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-marker px-1 text-xs font-semibold tabular-nums">

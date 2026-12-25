@@ -25,7 +25,8 @@ describe("citations", () => {
 
   it("ignores numbers the model made up", () => {
     expect(usedCitations("Laut [7] stimmt das.", sources)).toEqual([]);
-    expect(linkCitations("Laut [7] und [1] stimmt das.", sources)).toBe("Laut  und [1](#source-1) stimmt das.");
+    expect(linkCitations("Laut [7] und [1] stimmt das.", sources)).toBe("Laut und [1](#source-1) stimmt das.");
+    expect(linkCitations("So steht es da [7].", sources)).toBe("So steht es da.");
   });
 
   it("names pages the way people do", () => {

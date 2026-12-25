@@ -12,3 +12,10 @@
 #root {
   display: contents;
 }
+
+/* Room for the "Demo" button, which sits at the top of a chat. */
+@media (max-width: 68rem) {
+  main [role="log"] {
+    padding-top: 4.5rem;
+  }
+}

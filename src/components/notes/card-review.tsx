@@ -102,7 +102,13 @@ function Face({ label, text, hidden, back }: { label: string; text: string; hidd
       role="group"
       aria-label={label}
       aria-hidden={hidden}
-      className={cn("index-card flex min-h-72 flex-col rounded-lg border [grid-area:1/1] [backface-visibility:hidden]", back && "[transform:rotateY(180deg)]")}
+      className={cn(
+        "index-card flex min-h-72 flex-col rounded-lg border [grid-area:1/1] [backface-visibility:hidden]",
+        // Not every browser hides the back of a turned element, so the sides also change places halfway through the turn.
+        "transition-[visibility] delay-150 duration-0 motion-reduce:delay-0",
+        hidden && "invisible",
+        back && "[transform:rotateY(180deg)]",
+      )}
     >
       <p className="flex h-12 shrink-0 items-end px-5 pb-1.5 text-sm text-muted-foreground">{label}</p>
       <div className="flex flex-1 items-center px-5 py-5">

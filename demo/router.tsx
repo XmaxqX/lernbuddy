@@ -6,6 +6,7 @@ import { Toaster } from "@/components/shell/toaster";
 
 import { DemoMenu } from "./demo-menu";
 import { currentUrl, NotFound, onRender, Redirect, refresh, setUrl } from "./navigation";
+import { loadRoutes } from "./server/api";
 import { rowsOf } from "./server/db";
 import { fillWithSamples } from "./server/samples";
 import { intl, session } from "./server/session";
@@ -58,9 +59,10 @@ const ROUTES: Route[] = [
   { path: /^\/admin$/, page: () => import("@/app/(app)/(tabs)/admin/page"), layouts: inTabs },
 ];
 
-/** Once the first page is there, the others load in the background. */
+/** Once the first page is there, the rest loads in the background. An open tab then outlives an update of the website. */
 export function loadEverything() {
   for (const { page } of ROUTES) void page();
+  loadRoutes();
 }
 
 const PUBLIC = /^\/($|login$|privacy$)/;
