@@ -55,56 +55,61 @@ export function uniqueNames(): (name: string) => string {
 }
 
 /**
- * Right of access: one ZIP with data.json and all original files. Streamed file
- * by file, so a full library doesn't have to fit into memory.
+ * Right of access: one ZIP with data.json and all original files. Waits for the
+ * download before it fetches the next file, so a full library never has to fit
+ * into memory.
  */
 export function exportAccount(userId: string, email: string | null): ReadableStream<Uint8Array> {
-  return new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const zip = new Zip((error, chunk, final) => {
-        if (error) controller.error(error);
-        else {
-          controller.enqueue(chunk);
-          if (final) controller.close();
-        }
-      });
-      try {
-        const admin = createAdminClient();
-        const { data: profile, error } = await admin.from("profiles").select("*").eq("id", userId).single();
-        if (error) throw new Error(error.message);
-        const tables = Object.fromEntries(await Promise.all(EXPORTED_TABLES.map(async (table) => [table, await readAll(table, userId)] as const)));
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  void writeZip(userId, email, writable.getWriter());
+  return readable;
+}
 
-        const json = new ZipDeflate("data.json", { level: 6 });
-        zip.add(json);
-        json.push(new TextEncoder().encode(JSON.stringify({ exported_at: new Date().toISOString(), email, profile, ...tables }, null, 2)), true);
-
-        const name = uniqueNames();
-        const files = [
-          ...tables.documents.map((row) => ({ path: String(row.storage_path), name: `files/${name(String(row.name))}` })),
-          ...tables.chat_messages.flatMap((row) =>
-            ((row.attachments ?? []) as ChatAttachment[]).map((photo) => ({
-              path: photo.path,
-              name: `chat-photos/${name(`${photo.name.replace(/\.[a-z0-9]+$/i, "")}.jpg`)}`,
-            })),
-          ),
-        ];
-        for (const file of files) {
-          const { data, error: downloadError } = await admin.storage.from("uploads").download(file.path);
-          if (downloadError) {
-            log.warn("account.export_file_missing", { userId, error: downloadError });
-            continue;
-          }
-          // PDFs, photos and Office files are compressed already.
-          const entry = new ZipPassThrough(file.name);
-          zip.add(entry);
-          entry.push(new Uint8Array(await data.arrayBuffer()), true);
-        }
-        zip.end();
-        log.info("account.exported", { userId, files: files.length });
-      } catch (error) {
-        log.error("account.export_failed", { userId, error });
-        controller.error(error);
-      }
-    },
+async function writeZip(userId: string, email: string | null, out: WritableStreamDefaultWriter<Uint8Array>): Promise<void> {
+  // A broken download makes out.ready fail as well, which is where it is handled.
+  const ignore = () => undefined;
+  const zip = new Zip((error, chunk, final) => {
+    if (error) return void out.abort(error).catch(ignore);
+    void out.write(chunk).catch(ignore);
+    if (final) void out.close().catch(ignore);
   });
+  const add = async (entry: ZipDeflate | ZipPassThrough, bytes: Uint8Array) => {
+    zip.add(entry);
+    entry.push(bytes, true);
+    await out.ready;
+  };
+
+  try {
+    const admin = createAdminClient();
+    const { data: profile, error } = await admin.from("profiles").select("*").eq("id", userId).single();
+    if (error) throw new Error(error.message);
+    const tables = Object.fromEntries(await Promise.all(EXPORTED_TABLES.map(async (table) => [table, await readAll(table, userId)] as const)));
+    const json = JSON.stringify({ exported_at: new Date().toISOString(), email, profile, ...tables }, null, 2);
+    await add(new ZipDeflate("data.json", { level: 6 }), new TextEncoder().encode(json));
+
+    const name = uniqueNames();
+    const files = [
+      ...tables.documents.map((row) => ({ path: String(row.storage_path), name: `files/${name(String(row.name))}` })),
+      ...tables.chat_messages.flatMap((row) =>
+        ((row.attachments ?? []) as ChatAttachment[]).map((photo) => ({
+          path: photo.path,
+          name: `chat-photos/${name(`${photo.name.replace(/\.[a-z0-9]+$/i, "")}.jpg`)}`,
+        })),
+      ),
+    ];
+    for (const file of files) {
+      const { data, error: downloadError } = await admin.storage.from("uploads").download(file.path);
+      if (downloadError) {
+        log.warn("account.export_file_missing", { userId, error: downloadError });
+        continue;
+      }
+      // PDFs, photos and Office files are compressed already.
+      await add(new ZipPassThrough(file.name), new Uint8Array(await data.arrayBuffer()));
+    }
+    zip.end();
+    log.info("account.exported", { userId, files: files.length });
+  } catch (error) {
+    log.warn("account.export_stopped", { userId, error });
+    await out.abort(error).catch(ignore);
+  }
 }
