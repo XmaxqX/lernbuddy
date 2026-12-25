@@ -275,12 +275,14 @@ export const functions: Record<string, (args: Args) => unknown> = {
   },
   jobs_claim: ({ p_job_id }) =>
     rowsOf("jobs")
-      .filter((row) => row.status === "queued" && (!p_job_id || row.id === p_job_id))
+      .filter((row) => row.status === "queued" && String(row.run_after) <= now() && (!p_job_id || row.id === p_job_id))
       .map((row) => update("jobs", row, { status: "running", attempts: Number(row.attempts) + 1 })),
-  jobs_finish({ p_job_id, p_error }) {
+  jobs_finish({ p_job_id, p_error, p_retry }) {
     const job = find("jobs", (row) => row.id === p_job_id);
-    const status = p_error === undefined ? "done" : "failed";
-    if (job) update("jobs", job, { status });
+    const attempts = Number(job?.attempts);
+    const status = p_error === undefined ? "done" : p_retry && attempts < Number(job?.max_attempts) ? "queued" : "failed";
+    // The real app waits minutes. Nobody keeps a demo open that long.
+    if (job) update("jobs", job, { status, run_after: new Date(Date.now() + attempts * 15_000).toISOString() });
     return status;
   },
 };

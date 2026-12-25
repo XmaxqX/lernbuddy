@@ -5,6 +5,7 @@ import "katex/dist/katex.min.css";
 import { memo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
+import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
@@ -67,7 +68,8 @@ export const Markdown = memo(function Markdown({ text, citations = [], className
   return (
     <div className={cn("tutor-text", className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        // Models put equations on lines of their own without the blank line that Markdown asks for.
+        remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         components={components}
       >

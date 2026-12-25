@@ -45,6 +45,7 @@
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "rehype-katex": "^7.0.1",
+    "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "server-only": "^0.0.1",
@@ -56,6 +57,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.112",
     "@electric-sql/pglite": "^0.6.4",
     "@electric-sql/pglite-pgvector": "^0.2.0",
     "@fontsource-variable/gabarito": "^5.3.1",

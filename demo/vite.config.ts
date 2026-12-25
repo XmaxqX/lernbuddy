@@ -38,6 +38,7 @@ function replaceServerModules(): Plugin {
     transform(code, id) {
       // Every browser that can run the demo reads woff2.
       if (id.endsWith(".css")) return code.replace(/,\s*url\([^)]*\.(?:woff|ttf)\)\s*format\([^)]*\)/g, "");
+      if (id.endsWith("/src/app/privacy/page.tsx")) return code.replace('mock: "–"', 'mock: "Kilo Gateway (kilo.ai)"');
       // There is no server to load a fresh page from.
       return id.includes("/src/components/settings/") ? code.replaceAll("window.location.assign(", "globalThis.demoNavigate(") : null;
     },

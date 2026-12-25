@@ -28,6 +28,7 @@ export function loadRoutes() {
 async function answer(path: string, init: RequestInit = {}): Promise<Response> {
   const url = new URL(path, "https://demo.invalid");
   const method = (init.method ?? "GET") as "GET" | "POST";
+  if (url.pathname === "/api/chat" && session.tutor === null) await visitorDecides();
   for (const [pattern, names, load] of ROUTES) {
     const match = pattern.exec(url.pathname);
     if (!match) continue;
@@ -38,6 +39,9 @@ async function answer(path: string, init: RequestInit = {}): Promise<Response> {
   }
   return Response.json({ error: "notFound" }, { status: 404 });
 }
+
+/** With the first message, the demo menu asks whether a real AI may answer. */
+const visitorDecides = () => new Promise<void>((resolve) => dispatchEvent(new CustomEvent("demo:choose-tutor", { detail: resolve })));
 
 const network = window.fetch.bind(window);
 window.fetch = async (input, init) => {

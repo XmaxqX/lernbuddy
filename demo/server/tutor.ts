@@ -1,10 +1,13 @@
 import type { LanguageModelV4, LanguageModelV4CallOptions, LanguageModelV4Content, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 
 import { createMockModel as createCannedModel } from "../../src/lib/ai/mock-model";
+import { freeModel } from "./free-ai";
+import { session } from "./session";
 
 /**
  * The tutor of the demo. Everything around it is the real app: streaming,
- * modes, sources, scores. Only the words are prepared, one little lesson on
+ * modes, sources, scores. If the visitor agreed, a real AI gets the app's real
+ * instructions. Otherwise the words are prepared, one little lesson on
  * quadratic equations per learning mode, and the first answer says so.
  */
 export function createMockModel(modelId: string): LanguageModelV4 {
@@ -12,12 +15,15 @@ export function createMockModel(modelId: string): LanguageModelV4 {
   return {
     ...canned,
     async doGenerate(options) {
+      // The call is always prepared, so its notes are, too.
+      if (session.tutor === "ai" && !/^Session: voice call/m.test(promptText(options))) return freeModel.doGenerate(options);
       const result = await canned.doGenerate(options);
       if (options.responseFormat?.type !== "json") return result;
       const notes = structured(options.responseFormat.name, promptText(options));
       return notes ? { ...result, content: [{ type: "text", text: JSON.stringify(notes) }] } : result;
     },
     async doStream(options) {
+      if (session.tutor === "ai") return freeModel.doStream(options);
       return { stream: speak(reply(options)) };
     },
   };

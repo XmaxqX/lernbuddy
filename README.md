@@ -2,7 +2,7 @@
 
 A German/English AI tutor for students. Chat is free, a voice call costs one credit and lasts up to 60 minutes. The tutor reads the student's own material, writes study notes and flashcards after every session, and keeps a light study plan.
 
-**[Click through the demo](https://xmaxqx.github.io/lernbuddy/)**: the app's real pages with a made-up student, running completely in the browser. Answers and calls are scripted there, nothing is saved, and the yellow button leads to the start page, onboarding and the admin page. More under [The demo website](#the-demo-website).
+**[Click through the demo](https://xmaxqx.github.io/lernbuddy/)**: the app's real pages with a made-up student, running completely in the browser. A free AI can answer in the chat, calls are scripted, nothing is saved, and the yellow button leads to the start page, onboarding and the admin page. More under [The demo website](#the-demo-website).
 
 **Read [Before you launch](#before-you-launch) first if real students are going to use this.** Google and ElevenLabs don't allow apps for under-18s without further steps, so the app asks for a minimum age of 18 as it is.
 
@@ -63,7 +63,12 @@ Without a tunnel calls still work, just without these tools. Run the script agai
 
 ## The demo website
 
-`demo/` runs the pages, server actions and API routes of `src/` in the browser: the database is a few arrays, the tutor is a script, and `demo/vite.config.ts` lists what replaces the server. Nothing in `src/` knows about it.
+`demo/` runs the pages, server actions and API routes of `src/` in the browser: the database is a few arrays, and `demo/vite.config.ts` lists what replaces the server. Nothing in `src/` knows about it.
+
+With the first chat message the demo asks who should answer:
+
+- **A real AI**, with the app's real prompts. A static website can't keep an API key secret, so this uses the free models of [Kilo Gateway](https://kilo.ai/docs/gateway/authentication), which need none: 200 requests an hour per visitor, answers after about four seconds, photos only when one of the models that can read them is available. Kilo and the makers of the models may store the messages and train on them, and Kilo's terms ask for a minimum age of 18. That is why visitors have to agree first. The models are listed in `demo/server/free-ai.ts`.
+- **A script**: one prepared lesson on quadratic equations. Nothing leaves the browser.
 
 ```bash
 npm run demo:dev     # http://localhost:5173
@@ -148,7 +153,7 @@ Where the spec left room or contradicted itself:
 
 ## Known limits
 
-- Real AI answers, OCR and real calls have not been tested: there were no API keys while this was built. Requests were checked against the official schemas and a stand-in server.
+- The prompts for chat, grading and notes were tried out with a free model (Nemotron 3.5 Super, through the demo). Gemini, Claude, reading scanned PDFs and real calls have not been tested: there were no API keys while this was built. Their requests were checked against the official schemas and a stand-in server.
 - A student who cuts the connection on purpose within 3 minutes gets the credit back every time, as the spec asks. The log shows it (`voice.ended`, `"credit":"refunded"`).
 - If the student says nothing for about 10 minutes, ElevenLabs hangs up. The app treats that like a lost connection.
 - Hanging up a call from the server needs ElevenLabs' enterprise monitoring (`ELEVENLABS_MONITORING`). Without it, a modified browser could talk until the 65-minute limit of the connection.

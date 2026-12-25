@@ -71,6 +71,7 @@ describe("the tutor prompt", () => {
     expect(prompt).toContain("negative Zahlen (32/100)");
     expect(prompt).toContain("2027-01-15, in 4 days");
     expect(prompt.includes("record_answer")).toBe(mode === "quiz" || mode === "exam_drill");
+    expect(prompt.split("BEFORE YOU REPLY").at(-1)).toContain(MODE_PROMPTS[mode].name);
   });
 });
 

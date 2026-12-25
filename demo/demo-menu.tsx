@@ -11,14 +11,24 @@ import { navigate } from "./navigation";
 import type { FileProblem } from "./server/api";
 import { rowsOf, update } from "./server/db";
 import { fillWithSamples, startFromScratch } from "./server/samples";
-import { session } from "./server/session";
+import { session, type Tutor } from "./server/session";
 
 declare const __REPOSITORY__: string;
 
 const TEXT = {
   de: {
     title: "Das ist eine Demo",
-    about: "Alles läuft in deinem Browser, mit einer erfundenen Schülerin. Chat und Anruf sind vorbereitet, hier antwortet keine echte KI. Neu laden setzt alles zurück.",
+    about: "Alles läuft in deinem Browser, mit einer erfundenen Schülerin. Im Chat kann eine echte KI antworten, der Anruf ist vorbereitet. Neu laden setzt alles zurück.",
+    tutorOn: "Echte KI im Chat einschalten",
+    tutorOff: "Echte KI im Chat ausschalten",
+    askTitle: "Soll eine echte KI antworten?",
+    ask: "Sie ist kostenlos. Dafür gehen deine Nachrichten, Fotos und Dateien an Kilo und den Anbieter der KI, meistens NVIDIA. Sie dürfen sie speichern und damit trainieren, schick also nichts Persönliches. Ab 18, es gelten die <terms>Bedingungen von Kilo</terms>.",
+    askYes: "Ja, echte KI",
+    askNo: "Nein, vorbereitete Antworten",
+    askLater: "Die KI kann sich irren. Umschalten kannst du jederzeit über „Demo“.",
+    nowOn: "Ab jetzt antwortet eine echte KI.",
+    nowOff: "Ab jetzt kommen vorbereitete Antworten.",
+    busy: "Die kostenlose KI ist gerade überlastet. Versuch es gleich nochmal.",
     samples: "App mit Beispieldaten",
     scratch: "Als neue Schülerin anfangen",
     landing: "Startseite",
@@ -35,7 +45,17 @@ const TEXT = {
   },
   en: {
     title: "This is a demo",
-    about: "Everything runs in your browser, with a made-up student. Chat and call are prepared, no real AI is answering here. Reloading resets everything.",
+    about: "Everything runs in your browser, with a made-up student. A real AI can answer in the chat, the call is prepared. Reloading resets everything.",
+    tutorOn: "Turn on real AI in the chat",
+    tutorOff: "Turn off real AI in the chat",
+    askTitle: "Should a real AI answer?",
+    ask: "It's free. In return, your messages, photos and files go to Kilo and the maker of the AI, usually NVIDIA. They may store them and train on them, so don't send anything personal. 18 and over, <terms>Kilo's terms</terms> apply.",
+    askYes: "Yes, real AI",
+    askNo: "No, prepared answers",
+    askLater: "The AI can be wrong. You can switch at any time with the “Demo” button.",
+    nowOn: "From now on a real AI answers.",
+    nowOff: "From now on you get prepared answers.",
+    busy: "The free AI is overloaded right now. Try again in a moment.",
     samples: "App with sample data",
     scratch: "Start as a new student",
     landing: "Start page",
@@ -57,6 +77,8 @@ export function DemoMenu() {
   const t = TEXT[useLocale()];
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  /** Set while the question who should answer is on the screen. A first message may be waiting for it. */
+  const [asking, setAsking] = useState<{ decided?: () => void } | null>(null);
   const calling = /^\/call\/./.test(path);
   const atTheTop = /^\/(call|chat)\/./.test(path); // the bottom belongs to the buttons and the newest message
 
@@ -65,9 +87,24 @@ export function DemoMenu() {
       const { reason, address } = (event as CustomEvent<FileProblem>).detail;
       toast(t[reason], address ? { action: { label: t.open, onClick: () => window.open(address, "_blank") } } : undefined);
     };
+    const ask = (event: Event) => setAsking({ decided: (event as CustomEvent<() => void>).detail });
+    const busy = () => void toast.error(t.busy);
     addEventListener("demo:file", explain);
-    return () => removeEventListener("demo:file", explain);
+    addEventListener("demo:choose-tutor", ask);
+    addEventListener("demo:ai-busy", busy);
+    return () => {
+      removeEventListener("demo:file", explain);
+      removeEventListener("demo:choose-tutor", ask);
+      removeEventListener("demo:ai-busy", busy);
+    };
   }, [t]);
+
+  function choose(tutor: Tutor) {
+    Object.assign(session, { tutor });
+    if (!asking?.decided) toast(tutor === "ai" ? t.nowOn : t.nowOff);
+    asking?.decided?.();
+    setAsking(null);
+  }
 
   const go = (label: string, action: () => void | Promise<void>) => (
     <Button
@@ -116,6 +153,7 @@ export function DemoMenu() {
               </>
             ) : (
               <>
+                {session.tutor === "ai" ? go(t.tutorOff, () => choose("script")) : go(t.tutorOn, () => setAsking({}))}
                 {go(t.samples, async () => {
                   await fillWithSamples();
                   enter("/home", { signedIn: true });
@@ -145,6 +183,38 @@ export function DemoMenu() {
           </div>
         </SheetContent>
       </Sheet>
+      <Sheet open={asking !== null} onOpenChange={(stays) => !stays && choose(session.tutor ?? "script")}>
+        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-xl pb-6">
+          <SheetHeader className="pt-5">
+            <SheetTitle>{t.askTitle}</SheetTitle>
+            <SheetDescription className="text-base leading-relaxed text-foreground">
+              <WithTerms text={t.ask} />
+            </SheetDescription>
+          </SheetHeader>
+          <div className="grid gap-2 px-4 sm:grid-cols-2">
+            <Button size="lg" onClick={() => choose("ai")}>
+              {t.askYes}
+            </Button>
+            <Button size="lg" variant="outline" onClick={() => choose("script")}>
+              {t.askNo}
+            </Button>
+          </div>
+          <p className="mt-3 px-4 text-sm leading-relaxed text-muted-foreground">{t.askLater}</p>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+function WithTerms({ text }: { text: string }) {
+  const [before, label, after] = text.split(/<\/?terms>/);
+  return (
+    <>
+      {before}
+      <a href="https://kilo.ai/terms" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
+        {label}
+      </a>
+      {after}
     </>
   );
 }

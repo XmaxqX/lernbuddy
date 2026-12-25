@@ -6,7 +6,9 @@ import { z } from "zod";
  */
 export const analysisSchema = z.object({
   title: z.string().describe("What was studied, at most six words, without a full stop"),
-  summary: z.string().describe("Two or three sentences to the student about what they did and how it went"),
+  summary: z
+    .string()
+    .describe('Two or three sentences to the student ("Du hast …", "You …", never by name or as "she" or "he") about what they did and how it went'),
   topics: z.array(
     z.object({
       subject: z.string().describe("School subject. Reuse a name from the list if one fits. Empty if unclear."),

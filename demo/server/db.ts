@@ -146,7 +146,7 @@ const DEFAULTS: Record<string, () => Row> = {
     updated_at: now(),
   }),
   usage_events: () => ({ id: (serial += 1), model: null, ref_id: null, input_tokens: 0, output_tokens: 0, voice_seconds: 0, est_cost_usd: 0, created_at: now() }),
-  jobs: () => ({ id: (serial += 1), payload: {}, status: "queued", attempts: 0, max_attempts: 3, created_at: now() }),
+  jobs: () => ({ id: (serial += 1), payload: {}, status: "queued", attempts: 0, max_attempts: 3, run_after: now(), created_at: now() }),
 };
 
 /** Two rows with the same key can't exist, like the unique constraints in the migrations. */
