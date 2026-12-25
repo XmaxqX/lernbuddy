@@ -1,0 +1,1 @@
+import{o as e,s as n}from"./dist-Zl7SDAzl.js";import{t}from"./session-BxACYs3F.js";async function r(e){return n({...t(),namespace:e})}var i=async()=>e(t()),a=async()=>t().locale;export{a as n,r,i as t};

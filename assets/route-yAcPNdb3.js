@@ -1,0 +1,1 @@
+import{_ as e}from"./env-CB-ui9OC.js";import{i,n,o,t}from"./api-C_tWEATK.js";import{n as a,r,t as s}from"./store-DV5QujKk.js";async function c(c,{params:l}){return o(async()=>{await i();let o=e().parse((await l).threadId);if(!await r(o))throw new t(`notFound`,404);let[c,u]=await Promise.all([s(o),a(o)]);return n({messages:c,score:u})})}export{c as GET};

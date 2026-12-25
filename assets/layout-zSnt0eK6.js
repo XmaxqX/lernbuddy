@@ -1,0 +1,1 @@
+import{n}from"./navigation-c8TOy8SX.js";import{t}from"./profile-LCFQ46yT.js";async function e({children:e}){let r=await t();return r.consentAt&&r.onboardedAt||n(`/welcome`),e}export{e as default};

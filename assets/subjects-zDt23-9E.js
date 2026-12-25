@@ -1,0 +1,1 @@
+import{m as e}from"./env-CB-ui9OC.js";import{t}from"./cache-D_NOz6YP.js";import{i}from"./auth-DKOx3Pyl.js";import{t as r}from"./subjects-Bwe-CVOO.js";async function n(n){let a=await i(),o=e().trim().min(1).max(60).safeParse(n);if(!o.success)return null;let s=await r(a.id,o.data);return t(`/`,`layout`),s}export{n as t};

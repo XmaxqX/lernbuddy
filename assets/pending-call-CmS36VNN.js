@@ -1,0 +1,1 @@
+var e=async()=>`ready`,t=null;function n(e){t=e}function r(e){return t?.state.id===e?t:null}function i(){t=null}export{e as i,n,r,i as t};

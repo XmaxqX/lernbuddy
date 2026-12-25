@@ -1,0 +1,1 @@
+import{t}from"./dist-Zl7SDAzl.js";import{t as e}from"./jsx-runtime-DXfvUiC4.js";var n=e(),r={summary:``,mistake:`f`,takeaway:`!`,open_question:`?`};function i({type:e,faded:i}){return n.jsx(`span`,{"aria-hidden":!0,className:t(`font-heading text-xl leading-6 font-bold text-redpen`,i&&`opacity-40`),children:r[e]})}export{i as t};

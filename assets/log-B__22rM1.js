@@ -1,0 +1,1 @@
+var e=()=>void 0,t={info:e,warn:e,error:(e,t)=>console.error(e,t)};export{t};

@@ -1,0 +1,1 @@
+import{l as e}from"./navigation-mt4od6Os.js";var t=()=>e();export{t};

@@ -1,0 +1,1 @@
+import{t}from"./tabs-frame-CQ9t77BQ.js";import{t as e}from"./jsx-runtime-DXfvUiC4.js";var n=e();function r({children:e}){return n.jsx(t,{children:e})}export{r as default};

@@ -1,0 +1,1 @@
+import{a,o}from"./navigation-mt4od6Os.js";import{t}from"./jsx-runtime-DXfvUiC4.js";var r=t();function i({href:t,replace:i,scroll:e,prefetch:n,onClick:s,...c}){return r.jsx(`a`,{...c,href:a(t),onClick:function(a){s?.(a),a.defaultPrevented||a.button!==0||a.metaKey||a.ctrlKey||a.shiftKey||a.altKey||(a.preventDefault(),o(t,{replace:i,scroll:e}))}})}export{i as t};

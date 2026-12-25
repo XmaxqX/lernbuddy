@@ -1,0 +1,1 @@
+function e(e){typeof e==`function`&&setTimeout(()=>void e(),0)}export{e as t};

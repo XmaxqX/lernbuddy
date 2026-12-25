@@ -1,0 +1,1 @@
+var e={appUrl:`https://demo.invalid`.replace(/\/$/,``),supabaseUrl:`https://supabase.invalid`,supabasePublishableKey:`demo`,minAge:Number.parseInt(`18`,10)||18,operator:`Lernbuddy (Demo)`,contactEmail:``};export{e as t};

@@ -1,0 +1,1 @@
+import{_ as e}from"./env-CB-ui9OC.js";import{i,n,o,t}from"./api-C_tWEATK.js";import{t as a}from"./sessions-DRtX5yqB.js";async function r(r,{params:s}){return o(async()=>{let o=await i(),r=e().safeParse((await s).threadId);if(!r.success)throw new t(`notFound`,404);return n({summaryId:await a(o.id,r.data)})})}export{r as POST};

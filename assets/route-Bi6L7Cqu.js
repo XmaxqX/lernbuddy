@@ -1,0 +1,1 @@
+import{a,f as i}from"./env-CB-ui9OC.js";import{n,o,r}from"./api-C_tWEATK.js";import{n as e}from"./modes-DMQVipFy.js";import{t}from"./schemas-BINRM_Jv.js";import{s}from"./session-Czs1YQgN.js";var c=i({mode:a(e)});async function l(a,{params:i}){return o(async()=>{let{userId:o,sessionId:e}=await t(i);return await s(o,e,(await r(a,c)).mode),n({ok:!0})})}export{l as POST};
