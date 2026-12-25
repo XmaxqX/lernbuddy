@@ -32,7 +32,7 @@ export async function embedTexts(inputs: EmbeddingInput[], purpose: "document" |
 
   if (provider === "gemini") {
     // gemini-embedding-2 takes the task as part of the text, see ai.google.dev/gemini-api/docs/embeddings
-    const { embeddings, usage } = await embedMany({
+    const { embeddings, responses } = await embedMany({
       model: createGoogle({ apiKey: requireEnv("GEMINI_API_KEY") }).embeddingModel(model),
       values: inputs.map((input) =>
         purpose === "query"
@@ -42,7 +42,7 @@ export async function embedTexts(inputs: EmbeddingInput[], purpose: "document" |
       dimensions: EMBEDDING_DIMENSIONS,
       maxParallelCalls: 4,
     });
-    return { vectors: checked(embeddings), tokens: usage.tokens || 0, provider, model };
+    return { vectors: checked(embeddings), tokens: geminiTokens(responses), provider, model };
   }
 
   // Mistral limits the tokens per request, so batches are cut by size.
@@ -55,6 +55,14 @@ export async function embedTexts(inputs: EmbeddingInput[], purpose: "document" |
     tokens += usage.tokens || 0;
   }
   return { vectors: checked(vectors), tokens, provider, model };
+}
+
+/** The SDK leaves out Gemini's token count, but it hands over the whole answer. */
+function geminiTokens(responses: ({ body?: unknown } | undefined)[] | undefined): number {
+  return (responses ?? []).reduce((sum, response) => {
+    const body = response?.body as { usageMetadata?: { promptTokenCount?: number } } | undefined;
+    return sum + (body?.usageMetadata?.promptTokenCount ?? 0);
+  }, 0);
 }
 
 function batchesBySize(texts: string[], maxCharacters: number): string[][] {
