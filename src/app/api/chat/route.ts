@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 
-import { ApiError, readJson, requireApiUser, respond } from "@/lib/api";
+import { ApiError, readJson, requireConsent, respond } from "@/lib/api";
 import { respondToThread } from "@/lib/chat/respond";
 import { getThread } from "@/lib/chat/store";
 import type { ChatEvent } from "@/lib/chat/types";
@@ -25,7 +25,7 @@ const input = z.object({
 /** Saves the student's message and streams the tutor's answer, one JSON event per line. */
 export async function POST(request: Request) {
   return respond(async () => {
-    const user = await requireApiUser();
+    const user = await requireConsent();
     const body = await readJson(request, input);
     if (!body.text && body.attachments.length === 0) throw new ApiError("invalid", 400);
     if (body.attachments.some(({ path }) => !path.startsWith(`${user.id}/chat/`) || path.includes(".."))) {

@@ -17,7 +17,8 @@ describe("language", () => {
   ])("%s -> %s", (header, locale) => expect(negotiateLocale(header)).toBe(locale));
 
   it("has the same placeholders in both languages", () => {
-    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]).sort();
+    // "=0 {today}" is one of the texts of a plural, not a placeholder.
+    const placeholders = (text: string) => [...text.matchAll(/(?<!(?:=\d+|zero|one|two|few|many|other)\s*)\{(\w+)[,}]/g)].map((match) => match[1]).sort();
     for (const [name, { de, en }] of Object.entries(namespaces)) {
       for (const [key, german] of Object.entries(de) as [string, string][]) {
         const english = (en as Record<string, string>)[key];

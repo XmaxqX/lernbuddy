@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 
-import { ApiError, json, readJson, requireApiUser, respond } from "@/lib/api";
+import { ApiError, json, readJson, requireApiUser, requireConsent, respond } from "@/lib/api";
 import { listDocuments } from "@/lib/data/documents";
 import { FILE_TYPES, fileExtension, MAX_FILE_BYTES } from "@/lib/documents/types";
 import { enqueueJob, runJobs } from "@/lib/jobs/queue";
@@ -32,7 +32,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   return respond(async () => {
-    const user = await requireApiUser();
+    const user = await requireConsent();
     const body = await readJson(request, input);
     const extension = fileExtension(body.name);
     if (!extension) throw new ApiError("wrong_type", 415);

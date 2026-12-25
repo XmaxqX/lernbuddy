@@ -25,9 +25,7 @@ export interface JobHandler {
 
 const handlers: Record<JobKind, () => Promise<JobHandler>> = {
   ingest_document: async () => (await import("../documents/ingest")).ingestHandler,
-  session_notes: async () => {
-    throw new PermanentJobError("not available yet");
-  },
+  session_notes: async () => (await import("../notes/job")).notesHandler,
 };
 
 /** Queues work once per `refId` and starts it right after the response was sent. */

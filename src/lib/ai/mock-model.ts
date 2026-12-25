@@ -172,7 +172,8 @@ function structured(name: string | undefined, prompt: string): unknown {
                   example: "(x − 3)² = 4 wurde zu x − 3 = 2 statt x − 3 = ±2.",
                 },
               ],
-              resolved_mistake_ids: [],
+              repeated_note_ids: [...prompt.matchAll(/^- (N\d+) \([^)]*, mistake\)/gm)].map((match) => match[1]).slice(0, 1),
+              resolved_note_ids: [],
               takeaways: ["Vor dem Einsetzen immer auf Normalform bringen."],
               open_questions: ["Was bedeutet eine negative Diskriminante?"],
               flashcards: [
@@ -197,7 +198,8 @@ function structured(name: string | undefined, prompt: string): unknown {
               mistakes: [
                 { description: "The negative root gets forgotten.", example: "(x − 3)² = 4 became x − 3 = 2 instead of x − 3 = ±2." },
               ],
-              resolved_mistake_ids: [],
+              repeated_note_ids: [...prompt.matchAll(/^- (N\d+) \([^)]*, mistake\)/gm)].map((match) => match[1]).slice(0, 1),
+              resolved_note_ids: [],
               takeaways: ["Always bring the equation into normal form first."],
               open_questions: ["What does a negative discriminant mean?"],
               flashcards: [

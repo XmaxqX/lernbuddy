@@ -9,6 +9,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
 import { type Citation, linkCitations } from "@/lib/tutor/citations";
+import { cn } from "@/lib/utils";
 
 /** Models fall back to \( \) and \[ \] now and then; the math plugin only knows dollars. */
 export function normalizeMath(text: string): string {
@@ -59,11 +60,12 @@ const components: Components = {
 interface MarkdownProps {
   text: string;
   citations?: Citation[];
+  className?: string;
 }
 
-export const Markdown = memo(function Markdown({ text, citations = [] }: MarkdownProps) {
+export const Markdown = memo(function Markdown({ text, citations = [], className }: MarkdownProps) {
   return (
-    <div className="tutor-text">
+    <div className={cn("tutor-text", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}

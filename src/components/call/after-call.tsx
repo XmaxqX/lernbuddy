@@ -1,19 +1,12 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { Page, Section } from "@/components/shell/page";
+import { Page } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
-import type { CallState, CallTurn } from "@/lib/voice/types";
+import type { CallState } from "@/lib/voice/types";
 
-import { TurnList } from "./transcript";
-
-interface AfterCallProps {
-  call: CallState;
-  connectedSeconds: number;
-  turns: CallTurn[];
-}
-
-export function AfterCall({ call, connectedSeconds, turns }: AfterCallProps) {
+/** For calls too short to have notes: what happened, and what became of the credit. */
+export function AfterCall({ call, connectedSeconds }: { call: CallState; connectedSeconds: number }) {
   const t = useTranslations("call");
   const minutes = Math.round(connectedSeconds / 60);
   const failed = call.status === "failed";
@@ -33,18 +26,9 @@ export function AfterCall({ call, connectedSeconds, turns }: AfterCallProps) {
           <Link href="/call">{t("callAgain")}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/home">{t("home")}</Link>
+          <Link href="/chat">{t("chatInstead")}</Link>
         </Button>
       </div>
-      <Section title={t("transcript")}>
-        {turns.length === 0 ? (
-          <p className="text-muted-foreground">{t("noTranscript")}</p>
-        ) : (
-          <div className="sheet -mx-4 border-y md:mx-0">
-            <TurnList turns={turns} />
-          </div>
-        )}
-      </Section>
     </Page>
   );
 }

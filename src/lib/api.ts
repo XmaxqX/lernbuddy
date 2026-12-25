@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { type CurrentUser, getCurrentUser } from "./auth";
 import { log } from "./log";
+import { createClient } from "./supabase/server";
 
 /** Sent to the browser as {"error": code}. Codes have sentences in the messages. */
 export class ApiError extends Error {
@@ -35,6 +36,15 @@ export async function respond(run: () => Promise<Response>): Promise<Response> {
 export async function requireApiUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) throw new ApiError("unauthorized", 401);
+  return user;
+}
+
+/** For everything that sends a student's words or files to an AI provider. */
+export async function requireConsent(): Promise<CurrentUser> {
+  const user = await requireApiUser();
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("consent_at").eq("id", user.id).maybeSingle();
+  if (!data?.consent_at) throw new ApiError("consentMissing", 403);
   return user;
 }
 

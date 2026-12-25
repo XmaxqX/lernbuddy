@@ -57,6 +57,7 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, startDeleting] = useTransition();
+  const [finishing, startFinishing] = useTransition();
   const { messages, draft, status, score, send, retry, stop } = useChat({ threadId: thread.id, initialMessages, initialScore, now });
 
   const chooseDocuments = useCallback(
@@ -81,8 +82,37 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
   const lastMessage = messages.at(-1);
   const examSince = mode === "exam_drill" && status === "idle" && lastMessage?.role === "tutor" ? Date.parse(lastMessage.createdAt) : null;
 
+  // Leaving after some work means the session is over: time for the notes.
+  const unnoted = useRef(false);
+  useEffect(() => {
+    const leave = () => {
+      if (!unnoted.current) return;
+      unnoted.current = false;
+      navigator.sendBeacon(`/api/chat/${thread.id}/close`);
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, [thread.id]);
+
+  function finish() {
+    startFinishing(async () => {
+      const response = await fetch(`/api/chat/${thread.id}/close`, { method: "POST" }).catch(() => null);
+      if (!response?.ok) {
+        toast.error(errors("network"));
+        return;
+      }
+      unnoted.current = false;
+      const { summaryId } = (await response.json()) as { summaryId: string | null };
+      router.push(summaryId ? `/sessions/${summaryId}` : "/home");
+    });
+  }
+
   const submit = useCallback(
     (text: string, attachments: ChatAttachment[]) => {
+      unnoted.current = true;
       const seconds = examSince === null ? null : Math.min(36_000, Math.max(0, Math.round((Date.now() - examSince) / 1000)));
       send(text, attachments, mode, seconds);
     },
@@ -94,7 +124,9 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
   useEffect(() => {
     const timer = setTimeout(() => {
       const question = takeOver(thread.id);
-      if (question) send(question.text, question.attachments, thread.mode, null);
+      if (!question) return;
+      unnoted.current = true;
+      send(question.text, question.attachments, thread.mode, null);
     });
     return () => clearTimeout(timer);
   }, [send, thread.id, thread.mode]);
@@ -136,6 +168,11 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
                 </span>
               ) : null}
             </Button>
+            {messages.filter((message) => message.role === "student").length >= 2 ? (
+              <Button variant="secondary" size="sm" className="self-center" disabled={finishing} onClick={finish}>
+                {t("finish")}
+              </Button>
+            ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label={common("more")}>

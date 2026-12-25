@@ -56,7 +56,6 @@ export const call = defineMessages({
 
     interruptedTitle: "Verbindung unterbrochen",
     interruptedBody: "Die Uhr steht bei {time}. Du hast noch {resume}, um ohne neuen Credit weiterzureden.",
-    resumeTitle: "Weiter im Gespräch?",
     reconnectFailed: "Das hat noch nicht geklappt. Prüfe dein Internet und versuch es nochmal.",
     reconnecting: "Verbinde neu …",
     reconnect: "Wieder verbinden",
@@ -79,7 +78,6 @@ export const call = defineMessages({
     droppedBody: "Die Verbindung ist gleich am Anfang abgebrochen.",
     refunded: "Dein Credit ist wieder da.",
     callAgain: "Nochmal anrufen",
-    noTranscript: "Es wurde nichts mitgeschrieben.",
   },
   en: {
     title: "Call",
@@ -136,7 +134,6 @@ export const call = defineMessages({
 
     interruptedTitle: "Connection lost",
     interruptedBody: "The clock is stopped at {time}. You have {resume} to continue without a new credit.",
-    resumeTitle: "Continue your call?",
     reconnectFailed: "That didn't work yet. Check your internet and try again.",
     reconnecting: "Reconnecting…",
     reconnect: "Reconnect",
@@ -159,6 +156,5 @@ export const call = defineMessages({
     droppedBody: "The connection dropped right at the start.",
     refunded: "Your credit is back.",
     callAgain: "Call again",
-    noTranscript: "Nothing was transcribed.",
   },
 });

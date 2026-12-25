@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { ApiError } from "../api";
 import { serverEnv } from "../env";
 import { log } from "../log";
+import { noteSession } from "../notes/sessions";
 import { createAdminClient } from "../supabase/admin";
 import type { Database } from "../supabase/database.types";
 import { loadMaterialContext, loadStudentContext } from "../tutor/context";
@@ -287,7 +288,11 @@ async function transcriptSoFar(sessionId: string): Promise<string> {
 export async function endCall(userId: string, sessionId: string, reason: EndReason, turns: CallTurn[] = []): Promise<CallState> {
   await saveTurns(userId, sessionId, turns);
   const session = await loadSession(sessionId, userId);
-  if (!isOpen(session.status)) return toCallState(session);
+  if (!isOpen(session.status)) {
+    // The heartbeat closed it at the limit. Now the goodbye is in the transcript too.
+    await requestNotes(session);
+    return toCallState(session);
+  }
 
   // Before giving a credit back, check with the provider that the call really was short.
   let providerSeconds: number | undefined;
@@ -304,7 +309,18 @@ export async function endCall(userId: string, sessionId: string, reason: EndReas
   });
   if (error) throw toApiError(error);
   await afterEnd(closed);
+  await requestNotes(closed);
   return toCallState(closed);
+}
+
+/** Shorter calls have nothing to remember. The same number is in sessions_to_note(). */
+const NOTES_FROM_SECONDS = 20;
+
+async function requestNotes(session: VoiceSessionRow): Promise<void> {
+  if (Number(session.connected_seconds) < NOTES_FROM_SECONDS) return;
+  await noteSession(session.user_id, "voice", session.id).catch((error: unknown) =>
+    log.error("notes.request_failed", { sessionId: session.id, error }),
+  );
 }
 
 /** Runs whenever a session is found closed. Every step may happen twice without harm. */

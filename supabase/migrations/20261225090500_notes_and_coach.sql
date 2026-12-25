@@ -3,7 +3,38 @@
 create type public.note_type as enum ('summary', 'mistake', 'takeaway', 'open_question');
 create type public.mastery_trend as enum ('new', 'learning', 'practicing', 'mastered');
 create type public.session_kind as enum ('chat', 'voice');
-create type public.plan_status as enum ('suggested', 'planned', 'done', 'skipped');
+create type public.plan_status as enum ('planned', 'done', 'skipped');
+
+-- One row per finished session: what the summary screen shows.
+create table public.session_summaries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind public.session_kind not null,
+  -- The chat or the call. Survives when that is deleted.
+  source_id uuid not null,
+  status text not null default 'pending' check (status in ('pending', 'ready', 'empty', 'failed')),
+  title text,
+  summary text,
+  topics text[] not null default '{}',
+  next_step text,
+  -- Per topic, for the summary screen: [{"subject_id", "topic", "score", "previous_score"}]
+  progress jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index session_summaries_source on public.session_summaries (source_id, created_at desc);
+create unique index session_summaries_one_per_call on public.session_summaries (source_id) where kind = 'voice';
+create index session_summaries_user on public.session_summaries (user_id, created_at desc);
+
+create trigger session_summaries_updated_at before update on public.session_summaries
+  for each row execute function public.set_updated_at();
+
+alter table public.session_summaries enable row level security;
+create policy "own summaries" on public.session_summaries for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy "own summaries: delete" on public.session_summaries for delete to authenticated
+  using (user_id = (select auth.uid()));
+grant select, delete on public.session_summaries to authenticated;
 
 create table public.study_notes (
   id uuid primary key default gen_random_uuid(),
@@ -19,14 +50,13 @@ create table public.study_notes (
   occurrences integer not null default 1 check (occurrences > 0),
   -- Set once the student changed the text. The tutor never touches it again.
   edited_at timestamptz,
-  source_kind public.session_kind,
-  source_id uuid,
+  summary_id uuid references public.session_summaries (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (subject_id, user_id) references public.subjects (id, user_id) on delete set null (subject_id)
 );
 create index study_notes_user_topic on public.study_notes (user_id, subject_id, lower(topic));
-create index study_notes_source on public.study_notes (source_id);
+create index study_notes_summary on public.study_notes (summary_id);
 
 create trigger study_notes_updated_at before update on public.study_notes
   for each row execute function public.set_updated_at();
@@ -73,8 +103,7 @@ create table public.flashcards (
   box integer not null default 1 check (box between 1 and 5),
   due_at timestamptz not null default now(),
   edited_at timestamptz,
-  source_kind public.session_kind,
-  source_id uuid,
+  summary_id uuid references public.session_summaries (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (id, user_id),
@@ -82,7 +111,7 @@ create table public.flashcards (
   foreign key (subject_id, user_id) references public.subjects (id, user_id) on delete set null (subject_id)
 );
 create index flashcards_due on public.flashcards (user_id, due_at);
-create index flashcards_source on public.flashcards (source_id);
+create index flashcards_summary on public.flashcards (summary_id);
 
 create trigger flashcards_updated_at before update on public.flashcards
   for each row execute function public.set_updated_at();
@@ -139,7 +168,8 @@ create table public.study_plan_items (
   planned_at timestamptz,
   status public.plan_status not null default 'planned',
   origin text not null default 'student' check (origin in ('student', 'tutor', 'coach')),
-  -- Why the coach suggested it: weak | mistake | exam | review
+  -- Why the coach had suggested it. A suggestion becomes a row once the student
+  -- accepts it (planned) or doesn't want it (skipped).
   reason text check (reason in ('weak', 'mistake', 'exam', 'review')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -147,9 +177,6 @@ create table public.study_plan_items (
   foreign key (exam_id, user_id) references public.exams (id, user_id) on delete set null (exam_id)
 );
 create index study_plan_items_user on public.study_plan_items (user_id, status, planned_at);
--- The coach suggests a topic once, not on every visit.
-create unique index study_plan_items_one_open_suggestion on public.study_plan_items (user_id, lower(btrim(topic)))
-  where status = 'suggested';
 
 create trigger study_plan_items_updated_at before update on public.study_plan_items
   for each row execute function public.set_updated_at();
@@ -159,32 +186,64 @@ create policy "own plan" on public.study_plan_items for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 grant select, insert, update, delete on public.study_plan_items to authenticated;
 
--- One row per finished session: what the summary screen shows.
-create table public.session_summaries (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
-  kind public.session_kind not null,
-  source_id uuid not null,
-  status text not null default 'pending' check (status in ('pending', 'ready', 'empty', 'failed')),
-  title text,
-  summary text,
-  topics text[] not null default '{}',
-  next_step text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-create index session_summaries_source on public.session_summaries (source_id, created_at desc);
-create index session_summaries_user on public.session_summaries (user_id, created_at desc);
+-- The summary row for a session that just ended. Coming back to the same chat
+-- within two hours continues the same summary instead of starting another one.
+create function public.open_session_summary(
+  p_user_id uuid, p_kind public.session_kind, p_source_id uuid, p_now timestamptz default now()
+) returns public.session_summaries
+language plpgsql security invoker set search_path = '' as $$
+declare
+  s public.session_summaries;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('summary:' || p_source_id::text, 0));
+  select * into s from public.session_summaries
+  where user_id = p_user_id and source_id = p_source_id
+    and (p_kind = 'voice' or status = 'pending' or updated_at > p_now - interval '2 hours')
+  order by created_at desc
+  limit 1;
+  if not found then
+    insert into public.session_summaries (user_id, kind, source_id) values (p_user_id, p_kind, p_source_id)
+    returning * into s;
+  elsif p_kind = 'chat' and s.status <> 'pending' then
+    update public.session_summaries set status = 'pending' where id = s.id returning * into s;
+  end if;
+  return s;
+end;
+$$;
 
-create trigger session_summaries_updated_at before update on public.session_summaries
-  for each row execute function public.set_updated_at();
-
-alter table public.session_summaries enable row level security;
-create policy "own summaries" on public.session_summaries for select to authenticated
-  using (user_id = (select auth.uid()));
-create policy "own summaries: delete" on public.session_summaries for delete to authenticated
-  using (user_id = (select auth.uid()));
-grant select, delete on public.session_summaries to authenticated;
+-- Sessions that ended without anybody asking for notes: idle chats, and calls
+-- whose browser disappeared.
+create function public.sessions_to_note(
+  p_now timestamptz default now(), p_user_id uuid default null, p_limit integer default 20
+) returns table (kind public.session_kind, source_id uuid, user_id uuid)
+language sql stable security invoker set search_path = '' as $$
+  (
+    select 'chat'::public.session_kind, t.id, t.user_id
+    from public.chat_threads t
+    where (p_user_id is null or t.user_id = p_user_id)
+      and (t.noted_until is null or t.noted_until < t.last_message_at)
+      and t.last_message_at < p_now - interval '30 minutes'
+      and t.last_message_at > p_now - interval '7 days'
+      and (
+        select count(*) from public.chat_messages m
+        where m.thread_id = t.id and m.role = 'student'
+          and (t.noted_until is null or m.created_at > t.noted_until)
+      ) >= 2
+    limit p_limit
+  )
+  union all
+  (
+    select 'voice'::public.session_kind, v.id, v.user_id
+    from public.voice_sessions v
+    where (p_user_id is null or v.user_id = p_user_id)
+      and v.status not in ('reserved', 'active', 'paused')
+      and v.connected_seconds >= 20
+      and v.ended_at < p_now - interval '1 minute'
+      and v.ended_at > p_now - interval '7 days'
+      and not exists (select 1 from public.session_summaries s where s.source_id = v.id)
+    limit p_limit
+  );
+$$;
 
 -- Writes everything one session taught us, all or nothing. Running it twice for
 -- the same summary changes nothing.
@@ -206,8 +265,8 @@ begin
     return false;
   end if;
 
-  insert into public.study_notes (user_id, subject_id, topic, type, content, example, source_kind, source_id)
-  select p_user_id, n.subject_id, n.topic, n.type, n.content, n.example, v_summary.kind, v_summary.source_id
+  insert into public.study_notes (user_id, subject_id, topic, type, content, example, summary_id)
+  select p_user_id, n.subject_id, n.topic, n.type, n.content, n.example, v_summary.id
   from jsonb_to_recordset(coalesce(p_changes -> 'notes_insert', '[]')) as n (
     subject_id uuid, topic text, type public.note_type, content text, example text
   );
@@ -218,8 +277,7 @@ begin
       example = case when t.edited_at is null then coalesce(n.example, t.example) else t.example end,
       occurrences = coalesce(n.occurrences, t.occurrences),
       resolved = coalesce(n.resolved, t.resolved),
-      source_kind = v_summary.kind,
-      source_id = v_summary.source_id
+      summary_id = v_summary.id
   from jsonb_to_recordset(coalesce(p_changes -> 'notes_update', '[]')) as n (
     id uuid, content text, example text, occurrences integer, resolved boolean
   )
@@ -243,8 +301,8 @@ begin
       session_count = excluded.session_count,
       last_practiced_at = excluded.last_practiced_at;
 
-  insert into public.flashcards (user_id, subject_id, topic, question, answer, source_kind, source_id)
-  select p_user_id, f.subject_id, f.topic, f.question, f.answer, v_summary.kind, v_summary.source_id
+  insert into public.flashcards (user_id, subject_id, topic, question, answer, summary_id)
+  select p_user_id, f.subject_id, f.topic, f.question, f.answer, v_summary.id
   from jsonb_to_recordset(coalesce(p_changes -> 'flashcards', '[]')) as f (
     subject_id uuid, topic text, question text, answer text
   )
@@ -255,8 +313,15 @@ begin
       title = p_changes -> 'summary' ->> 'title',
       summary = p_changes -> 'summary' ->> 'summary',
       topics = coalesce(array(select jsonb_array_elements_text(p_changes -> 'summary' -> 'topics')), '{}'),
-      next_step = p_changes -> 'summary' ->> 'next_step'
+      next_step = p_changes -> 'summary' ->> 'next_step',
+      progress = coalesce(p_changes -> 'summary' -> 'progress', '[]')
   where id = v_summary.id;
+
+  if v_summary.kind = 'chat' then
+    update public.chat_threads
+    set noted_until = greatest(noted_until, (p_changes ->> 'noted_until')::timestamptz)
+    where id = v_summary.source_id and user_id = p_user_id;
+  end if;
 
   return true;
 end;

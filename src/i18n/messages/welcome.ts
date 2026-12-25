@@ -1,0 +1,98 @@
+import { defineMessages } from "../define";
+
+export const welcome = defineMessages({
+  de: {
+    title: "Willkommen",
+    labelName: "Name",
+    labelLevel: "Klasse",
+    labelSubjects: "Fächer",
+    labelExam: "Prüfung",
+    step: "Schritt {step} von {total}",
+    skipAll: "Alles überspringen",
+    finish: "Loslegen",
+    failed: "Das konnte nicht gespeichert werden. Versuche es nochmal.",
+
+    consentTitle: "Bevor es losgeht",
+    consentIntro: "Lernbuddy ist eine KI, kein Mensch, und kann sich irren. Damit sie sich merkt, wo du stehst, liest sie mit:",
+    consentPoint1: "Deine Chats und Anrufe werden als Text gespeichert. Daraus entstehen deine Notizen und Karteikarten. Tonaufnahmen gibt es keine.",
+    consentPoint2: "Deine Texte, Fotos und Dokumente gehen zur Beantwortung an die Anbieter, die in der Datenschutzerklärung stehen.",
+    consentPoint3: "Du kannst jederzeit alles herunterladen oder löschen.",
+    consentAge: "Ich bin mindestens {age} Jahre alt.",
+    consentParents: "Wenn ich unter 18 bin, sind meine Eltern einverstanden.",
+    consentTranscripts: "Ich bin einverstanden, dass meine Chats und Anrufe mitgeschrieben werden.",
+    consentMore: "Datenschutzerklärung",
+    consentContinue: "Weiter",
+
+    aboutTitle: "Wer bist du?",
+    name: "Wie heißt du?",
+    level: "Klasse oder Studium",
+    levelPlaceholder: "z. B. 7. Klasse, 3. Jahrgang HTL, 1. Semester",
+    optional: "freiwillig",
+    subjects: "Welche Fächer lernst du?",
+    otherSubject: "Anderes Fach",
+    addSubject: "Hinzufügen",
+
+    goalTitle: "Was lernst du gerade?",
+    goalHint: "Ein Thema reicht, zum Beispiel „quadratische Gleichungen“ oder „Simple Past“.",
+    goalPlaceholder: "Thema",
+
+    examTitle: "Wann ist deine nächste Prüfung?",
+    examHint: "Lernbuddy plant dann rechtzeitig mit dir. Wenn gerade keine ansteht, geh einfach weiter.",
+    examDate: "Datum",
+    examSubject: "Fach",
+
+    studyTitle: "Wann willst du das nächste Mal lernen?",
+    studyHint: "Such dir einen Tag aus. Du kannst ihn später im Plan ändern.",
+
+    styleTitle: "Wie lernst du am liebsten?",
+    styleHint: "Das ist nur der Anfang. Du kannst in jedem Chat und Anruf wechseln.",
+    tutorLanguage: "Lernbuddy spricht mit dir",
+  },
+  en: {
+    title: "Welcome",
+    labelName: "Name",
+    labelLevel: "Grade",
+    labelSubjects: "Subjects",
+    labelExam: "Exam",
+    step: "Step {step} of {total}",
+    skipAll: "Skip all",
+    finish: "Let's go",
+    failed: "That couldn't be saved. Try again.",
+
+    consentTitle: "Before we start",
+    consentIntro: "Lernbuddy is an AI, not a person, and it can be wrong. To remember where you are, it keeps a record:",
+    consentPoint1: "Your chats and calls are stored as text. They become your notes and flashcards. There are no audio recordings.",
+    consentPoint2: "Your texts, photos and documents are sent to the providers named in the privacy policy so they can be answered.",
+    consentPoint3: "You can download or delete everything at any time.",
+    consentAge: "I am at least {age} years old.",
+    consentParents: "If I'm under 18, my parents agree.",
+    consentTranscripts: "I agree that my chats and calls are transcribed.",
+    consentMore: "Privacy policy",
+    consentContinue: "Continue",
+
+    aboutTitle: "Who are you?",
+    name: "What's your name?",
+    level: "Grade or degree",
+    levelPlaceholder: "e.g. grade 7, first semester",
+    optional: "optional",
+    subjects: "Which subjects do you study?",
+    otherSubject: "Another subject",
+    addSubject: "Add",
+
+    goalTitle: "What are you learning right now?",
+    goalHint: "One topic is enough, for example “quadratic equations” or “simple past”.",
+    goalPlaceholder: "Topic",
+
+    examTitle: "When is your next exam or test?",
+    examHint: "Lernbuddy will plan ahead with you. If there's none coming up, just continue.",
+    examDate: "Date",
+    examSubject: "Subject",
+
+    studyTitle: "When do you plan to study next?",
+    studyHint: "Pick a day. You can change it later in your plan.",
+
+    styleTitle: "How do you like to learn?",
+    styleHint: "This is just the start. You can switch in every chat and call.",
+    tutorLanguage: "Lernbuddy talks to you in",
+  },
+});

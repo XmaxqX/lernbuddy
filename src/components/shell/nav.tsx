@@ -9,19 +9,20 @@ import { cn } from "@/lib/utils";
 
 import { type NavItem, navItems } from "./nav-items";
 
-function useActive() {
+function useActive(items: NavItem[]) {
   const pathname = usePathname();
   // The longest matching entry wins, so /notes/cards marks flashcards and not notes too.
-  const best = navItems
+  const best = items
     .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
   return (item: NavItem) => item.href === best?.href;
 }
 
+const tabs = navItems.filter((item) => item.tab);
+
 export function BottomNav() {
   const t = useTranslations("nav");
-  const isActive = useActive();
-  const tabs = navItems.filter((item) => item.tab);
+  const isActive = useActive(tabs);
 
   return (
     <nav aria-label={t("label")} className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-background md:hidden">
@@ -51,7 +52,7 @@ export function BottomNav() {
 
 export function SideNav({ admin }: { admin: boolean }) {
   const t = useTranslations("nav");
-  const isActive = useActive();
+  const isActive = useActive(navItems);
   const pathname = usePathname();
   const adminActive = pathname.startsWith("/admin");
 

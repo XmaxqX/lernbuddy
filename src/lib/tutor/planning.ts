@@ -90,7 +90,7 @@ export async function savePlanningUpdate(
       .from("study_plan_items")
       .select("id, planned_at")
       .eq("user_id", userId)
-      .in("status", ["planned", "suggested"])
+      .eq("status", "planned")
       .ilike("topic", topic.replace(/[\\%_]/g, "\\$&"))
       .limit(1)
       .maybeSingle();

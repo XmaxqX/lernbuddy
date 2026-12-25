@@ -147,14 +147,14 @@ isOneToOne: false
                   ]
                 },"flashcards": {
                   Row: {
-                    "answer": string,"box": number,"created_at": string,"due_at": string,"edited_at": string | null,"id": string,"question": string,"question_key": string | null,"source_id": string | null,"source_kind": Database["public"]['Enums']["session_kind"] | null,"subject_id": string | null,"topic": string,"updated_at": string,"user_id": string
+                    "answer": string,"box": number,"created_at": string,"due_at": string,"edited_at": string | null,"id": string,"question": string,"question_key": string | null,"subject_id": string | null,"summary_id": string | null,"topic": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answer": string,"box"?: number,"created_at"?: string,"due_at"?: string,"edited_at"?: string | null,"id"?: string,"question": string,"question_key"?: never,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["session_kind"] | null,"subject_id"?: string | null,"topic": string,"updated_at"?: string,"user_id": string
+                    "answer": string,"box"?: number,"created_at"?: string,"due_at"?: string,"edited_at"?: string | null,"id"?: string,"question": string,"question_key"?: never,"subject_id"?: string | null,"summary_id"?: string | null,"topic": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "answer"?: string,"box"?: number,"created_at"?: string,"due_at"?: string,"edited_at"?: string | null,"id"?: string,"question"?: string,"question_key"?: never,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["session_kind"] | null,"subject_id"?: string | null,"topic"?: string,"updated_at"?: string,"user_id"?: string
+                    "answer"?: string,"box"?: number,"created_at"?: string,"due_at"?: string,"edited_at"?: string | null,"id"?: string,"question"?: string,"question_key"?: never,"subject_id"?: string | null,"summary_id"?: string | null,"topic"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -163,6 +163,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "subjects"
       referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "flashcards_summary_id_fkey"
+      columns: ["summary_id"]
+isOneToOne: false
+      referencedRelation: "session_summaries"
+      referencedColumns: ["id"]
     }
                   ]
                 },"jobs": {
@@ -215,28 +221,28 @@ isOneToOne: false
                   ]
                 },"session_summaries": {
                   Row: {
-                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["session_kind"],"next_step": string | null,"source_id": string,"status": string,"summary": string | null,"title": string | null,"topics": (string)[],"updated_at": string,"user_id": string
+                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["session_kind"],"next_step": string | null,"progress": NonNullable<Json>,"source_id": string,"status": string,"summary": string | null,"title": string | null,"topics": (string)[],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["session_kind"],"next_step"?: string | null,"source_id": string,"status"?: string,"summary"?: string | null,"title"?: string | null,"topics"?: (string)[],"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["session_kind"],"next_step"?: string | null,"progress"?: NonNullable<Json>,"source_id": string,"status"?: string,"summary"?: string | null,"title"?: string | null,"topics"?: (string)[],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["session_kind"],"next_step"?: string | null,"source_id"?: string,"status"?: string,"summary"?: string | null,"title"?: string | null,"topics"?: (string)[],"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["session_kind"],"next_step"?: string | null,"progress"?: NonNullable<Json>,"source_id"?: string,"status"?: string,"summary"?: string | null,"title"?: string | null,"topics"?: (string)[],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"study_notes": {
                   Row: {
-                    "content": string,"created_at": string,"edited_at": string | null,"example": string | null,"id": string,"occurrences": number,"resolved": boolean,"source_id": string | null,"source_kind": Database["public"]['Enums']["session_kind"] | null,"subject_id": string | null,"topic": string,"type": Database["public"]['Enums']["note_type"],"updated_at": string,"user_id": string
+                    "content": string,"created_at": string,"edited_at": string | null,"example": string | null,"id": string,"occurrences": number,"resolved": boolean,"subject_id": string | null,"summary_id": string | null,"topic": string,"type": Database["public"]['Enums']["note_type"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content": string,"created_at"?: string,"edited_at"?: string | null,"example"?: string | null,"id"?: string,"occurrences"?: number,"resolved"?: boolean,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["session_kind"] | null,"subject_id"?: string | null,"topic": string,"type": Database["public"]['Enums']["note_type"],"updated_at"?: string,"user_id": string
+                    "content": string,"created_at"?: string,"edited_at"?: string | null,"example"?: string | null,"id"?: string,"occurrences"?: number,"resolved"?: boolean,"subject_id"?: string | null,"summary_id"?: string | null,"topic": string,"type": Database["public"]['Enums']["note_type"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "content"?: string,"created_at"?: string,"edited_at"?: string | null,"example"?: string | null,"id"?: string,"occurrences"?: number,"resolved"?: boolean,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["session_kind"] | null,"subject_id"?: string | null,"topic"?: string,"type"?: Database["public"]['Enums']["note_type"],"updated_at"?: string,"user_id"?: string
+                    "content"?: string,"created_at"?: string,"edited_at"?: string | null,"example"?: string | null,"id"?: string,"occurrences"?: number,"resolved"?: boolean,"subject_id"?: string | null,"summary_id"?: string | null,"topic"?: string,"type"?: Database["public"]['Enums']["note_type"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -245,6 +251,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "subjects"
       referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "study_notes_summary_id_fkey"
+      columns: ["summary_id"]
+isOneToOne: false
+      referencedRelation: "session_summaries"
+      referencedColumns: ["id"]
     }
                   ]
                 },"study_plan_items": {
@@ -409,6 +421,27 @@ isOneToOne: false
 "jobs_finish":
 { Args: { "p_error"?: string,"p_job_id": number,"p_now"?: string,"p_retry"?: boolean }; Returns: string
                            },
+"open_session_summary":
+{ Args: { "p_kind": Database["public"]['Enums']["session_kind"],"p_now"?: string,"p_source_id": string,"p_user_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"kind": Database["public"]['Enums']["session_kind"],
+"next_step": string | null,
+"progress": NonNullable<Json>,
+"source_id": string,
+"status": string,
+"summary": string | null,
+"title": string | null,
+"topics": (string)[],
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "session_summaries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "review_flashcard":
 { Args: { "p_flashcard_id": string,"p_knew_it": boolean }; Returns: {
               "answer": string,
@@ -419,9 +452,8 @@ isOneToOne: false
 "id": string,
 "question": string,
 "question_key": string | null,
-"source_id": string | null,
-"source_kind": Database["public"]['Enums']["session_kind"] | null,
 "subject_id": string | null,
+"summary_id": string | null,
 "topic": string,
 "updated_at": string,
 "user_id": string
@@ -435,6 +467,11 @@ isOneToOne: false
 "search_document_chunks":
 { Args: { "p_document_ids"?: (string)[],"p_embedding"?: string,"p_limit"?: number,"p_query": string,"p_subject_id"?: string,"p_user_id": string }; Returns: {
               "chunk_id": number,"content": string,"document_id": string,"document_name": string,"heading": string,"page_end": number,"page_start": number,"score": number,"similarity": number
+            }[]
+                           },
+"sessions_to_note":
+{ Args: { "p_limit"?: number,"p_now"?: string,"p_user_id"?: string }; Returns: {
+              "kind": Database["public"]['Enums']["session_kind"],"source_id": string,"user_id": string
             }[]
                            },
 "usage_report":
@@ -661,7 +698,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "credit_reason": "purchase"|"grant"|"reserve"|"consume"|"refund","document_status": "uploaded"|"processing"|"ready"|"failed","learning_mode": "socratic"|"explainer"|"quiz"|"teach_back"|"exam_drill","mastery_trend": "new"|"learning"|"practicing"|"mastered","note_type": "summary"|"mistake"|"takeaway"|"open_question","plan_status": "suggested"|"planned"|"done"|"skipped","session_kind": "chat"|"voice","voice_credit_state": "reserved"|"consumed"|"refunded","voice_status": "reserved"|"active"|"paused"|"ended"|"expired"|"failed"
+            "credit_reason": "purchase"|"grant"|"reserve"|"consume"|"refund","document_status": "uploaded"|"processing"|"ready"|"failed","learning_mode": "socratic"|"explainer"|"quiz"|"teach_back"|"exam_drill","mastery_trend": "new"|"learning"|"practicing"|"mastered","note_type": "summary"|"mistake"|"takeaway"|"open_question","plan_status": "planned"|"done"|"skipped","session_kind": "chat"|"voice","voice_credit_state": "reserved"|"consumed"|"refunded","voice_status": "reserved"|"active"|"paused"|"ended"|"expired"|"failed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -777,7 +814,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "credit_reason": ["purchase", "grant", "reserve", "consume", "refund"],"document_status": ["uploaded", "processing", "ready", "failed"],"learning_mode": ["socratic", "explainer", "quiz", "teach_back", "exam_drill"],"mastery_trend": ["new", "learning", "practicing", "mastered"],"note_type": ["summary", "mistake", "takeaway", "open_question"],"plan_status": ["suggested", "planned", "done", "skipped"],"session_kind": ["chat", "voice"],"voice_credit_state": ["reserved", "consumed", "refunded"],"voice_status": ["reserved", "active", "paused", "ended", "expired", "failed"]
+            "credit_reason": ["purchase", "grant", "reserve", "consume", "refund"],"document_status": ["uploaded", "processing", "ready", "failed"],"learning_mode": ["socratic", "explainer", "quiz", "teach_back", "exam_drill"],"mastery_trend": ["new", "learning", "practicing", "mastered"],"note_type": ["summary", "mistake", "takeaway", "open_question"],"plan_status": ["planned", "done", "skipped"],"session_kind": ["chat", "voice"],"voice_credit_state": ["reserved", "consumed", "refunded"],"voice_status": ["reserved", "active", "paused", "ended", "expired", "failed"]
           }
         }
 } as const

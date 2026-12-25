@@ -122,6 +122,17 @@
   }
 }
 
+/* The tutor's pen while it writes the notes. */
+@keyframes write {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  70%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
 @layer components {
   /* 5 mm squared paper. Only on the hero, the call screen and empty pages. */
   .paper-grid {
@@ -155,6 +166,21 @@
   .sheet-row {
     display: grid;
     grid-template-columns: var(--margin-w) minmax(0, 1fr);
+  }
+
+  /* A flashcard: red head line, blue rules. */
+  .index-card {
+    background-color: var(--background);
+    background-image:
+      linear-gradient(to bottom, transparent 3rem, var(--margin-line-firm) 3rem, var(--margin-line-firm) calc(3rem + 1.5px), transparent calc(3rem + 1.5px)),
+      repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--grid) calc(2rem - 1px) 2rem);
+    background-position:
+      0 0,
+      0 3rem;
+    background-repeat: no-repeat;
+    background-size:
+      100% 100%,
+      100% calc(100% - 3rem);
   }
 
   /* A swipe of text marker behind the current choice. */
