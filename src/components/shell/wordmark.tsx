@@ -15,7 +15,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-heading text-xl font-semibold tracking-tight", className)}>
       <LogoMark />
-      Lernbuddy
+      <span className="max-[340px]:sr-only">Lernbuddy</span>
     </span>
   );
 }

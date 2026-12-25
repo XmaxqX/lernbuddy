@@ -100,7 +100,7 @@ export function ModePicker({ value, onChange, className, disabled }: ModePickerP
       <Button
         type="button"
         variant="ghost"
-        className={cn("min-w-0 px-2", className)}
+        className={cn("min-w-0 shrink px-2", className)}
         disabled={disabled}
         aria-haspopup="dialog"
         aria-label={`${t("change")}: ${t(value)}`}

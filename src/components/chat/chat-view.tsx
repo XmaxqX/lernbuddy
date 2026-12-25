@@ -140,22 +140,26 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
   return (
     <div className="flex flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b bg-background">
-        <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-1.5 md:px-4">
+        <div className="mx-auto flex min-h-14 w-full max-w-3xl flex-wrap items-center gap-x-1 px-1.5 md:px-4">
           <Button asChild variant="ghost" size="icon">
             <Link href="/chat" aria-label={common("back")}>
               <ArrowLeft aria-hidden />
             </Link>
           </Button>
           <h1 className="sr-only">{title}</h1>
-          <ModePicker
-            value={mode}
-            onChange={(next) => {
-              setMode(next);
-              void updateThread(thread.id, { mode: next });
-            }}
-          />
+          <div className="min-w-0 flex-1 md:flex-none">
+            <ModePicker
+              className="max-w-full"
+              value={mode}
+              onChange={(next) => {
+                setMode(next);
+                void updateThread(thread.id, { mode: next });
+              }}
+            />
+          </div>
           {graded && score.total > 0 ? (
-            <p role="status" className="ml-1 shrink-0 text-sm text-muted-foreground tabular-nums">
+            // Next to the mode on large screens, in a line of its own on phones.
+            <p role="status" className="order-last basis-full px-2.5 pb-2 text-sm text-muted-foreground tabular-nums md:order-none md:ml-1 md:basis-auto md:p-0">
               {t("score", { correct: String(score.correct), total: String(score.total) })}
             </p>
           ) : null}
