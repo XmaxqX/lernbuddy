@@ -32,7 +32,7 @@ export function createMockModel(modelId: string): LanguageModelV4 {
               for (const word of part.text.split(/(?<=\s)/)) {
                 if (options.abortSignal?.aborted) break;
                 controller.enqueue({ type: "text-delta", id: "text", delta: word });
-                await new Promise((resolve) => setTimeout(resolve, 12));
+                await new Promise((resolve) => setTimeout(resolve, 40));
               }
               controller.enqueue({ type: "text-end", id: "text" });
             } else if (part.type === "tool-call") {

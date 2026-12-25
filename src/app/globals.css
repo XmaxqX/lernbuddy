@@ -182,3 +182,51 @@
     scroll-behavior: auto !important;
   }
 }
+
+@layer components {
+  /* Everything the tutor writes in Markdown. */
+  .tutor-text {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .tutor-text > * + * {
+    margin-top: 0.7em;
+  }
+  .tutor-text :is(h1, h2, h3, h4) {
+    margin-top: 1.1em;
+    font-family: var(--font-heading);
+    font-size: 1.12em;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .tutor-text ul {
+    list-style: disc;
+  }
+  .tutor-text ol {
+    list-style: decimal;
+  }
+  .tutor-text :is(ul, ol) {
+    padding-left: 1.4em;
+  }
+  .tutor-text li + li {
+    margin-top: 0.3em;
+  }
+  .tutor-text blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 0.9em;
+  }
+  .tutor-text pre code {
+    padding: 0;
+    background: none;
+  }
+  .tutor-text .katex {
+    font-size: 1.1em;
+  }
+  /* Long formulas scroll on their own instead of widening the page. */
+  .tutor-text .katex-display {
+    margin: 0.8em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.15em 0;
+  }
+}

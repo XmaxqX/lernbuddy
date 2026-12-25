@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, EllipsisVertical, Upload, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -270,6 +271,11 @@ function DocumentRow({ document, subject, onEdit, onDelete, onRetry }: DocumentR
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
+            {document.status === "ready" ? (
+              <DropdownMenuItem asChild>
+                <Link href={`/chat?document=${document.id}`}>{t("ask")}</Link>
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem asChild>
               <a href={`/api/documents/${document.id}/file`} target="_blank" rel="noreferrer">
                 {t("open")}

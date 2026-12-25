@@ -1,0 +1,85 @@
+"use client";
+
+import { Check, ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { LEARNING_MODES, type LearningMode } from "@/lib/tutor/modes";
+import { cn } from "@/lib/utils";
+
+interface ModeListProps {
+  value: LearningMode;
+  onChange: (mode: LearningMode) => void;
+  name?: string;
+}
+
+/** The five learning modes as a list of radio buttons on margin paper. */
+export function ModeList({ value, onChange, name = "mode" }: ModeListProps) {
+  const t = useTranslations("modes");
+  return (
+    <fieldset className="sheet border-y">
+      <legend className="sr-only">{t("label")}</legend>
+      {LEARNING_MODES.map((mode) => {
+        const active = mode === value;
+        return (
+          <label
+            key={mode}
+            className="sheet-row cursor-pointer border-b last:border-b-0 hover:bg-muted/60 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ring"
+          >
+            <span className="flex justify-end py-3.5 pr-3">
+              <input type="radio" name={name} value={mode} checked={active} onChange={() => onChange(mode)} className="sr-only" />
+              {active ? <Check aria-hidden className="size-6 text-redpen" strokeWidth={3} /> : null}
+            </span>
+            <span className="py-3 pr-4 pl-3.5">
+              <span className={cn("font-semibold", active && "marked -mx-1 px-1")}>{t(mode)}</span>
+              <span className="mt-0.5 block leading-snug text-muted-foreground">{t(`${mode}_hint`)}</span>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+interface ModePickerProps {
+  value: LearningMode;
+  onChange: (mode: LearningMode) => void;
+  className?: string;
+}
+
+/** Shows the current mode; tapping it opens the list. */
+export function ModePicker({ value, onChange, className }: ModePickerProps) {
+  const t = useTranslations("modes");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className={cn("min-w-0 px-2", className)}
+        aria-haspopup="dialog"
+        aria-label={`${t("change")}: ${t(value)}`}
+        onClick={() => setOpen(true)}
+      >
+        <span className="marked truncate px-1">{t(value)}</span>
+        <ChevronDown aria-hidden />
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" aria-describedby={undefined} className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-xl pb-[env(safe-area-inset-bottom)]">
+          <SheetHeader className="pt-5 pb-3">
+            <SheetTitle>{t("label")}</SheetTitle>
+          </SheetHeader>
+          <ModeList
+            value={value}
+            onChange={(mode) => {
+              onChange(mode);
+              setOpen(false);
+            }}
+          />
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}

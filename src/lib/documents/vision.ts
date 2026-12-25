@@ -65,7 +65,7 @@ async function transcribe(
     model: ai.fast.model,
     instructions: INSTRUCTIONS,
     maxOutputTokens: 16_000,
-    temperature: 0,
+    reasoning: "none",
     timeout: 120_000,
     messages: [
       {
