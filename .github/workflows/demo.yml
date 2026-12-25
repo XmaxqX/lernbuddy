@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
 
 concurrency:
   group: demo-website
@@ -35,5 +34,3 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Demo from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" gh-pages
-          # A push with this token doesn't make GitHub Pages rebuild, so ask for it.
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "GitHub Pages is not switched on for this repository yet."
