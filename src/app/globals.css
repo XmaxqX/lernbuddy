@@ -1,0 +1,184 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The visual system is an exercise book with a "Korrekturrand" (correction
+ * margin). Colour carries meaning, always the same one:
+ *   ink blue  = the student, and everything they can press
+ *   red pen   = corrections, mistakes, time running out
+ *   marker    = selected / happening now
+ *   green     = correct, mastered
+ *   cover-*   = the subject (every subject has its own book cover)
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-hanken);
+  --font-heading: var(--font-gabarito);
+  --font-hand: var(--font-hand-school);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-marker: var(--marker);
+  --color-redpen: var(--redpen);
+  --color-redpen-soft: var(--redpen-soft);
+  --color-correct: var(--correct);
+  --color-correct-soft: var(--correct-soft);
+  --color-grid: var(--grid);
+  --color-margin: var(--margin-line);
+  --color-cover-red: #d64541;
+  --color-cover-blue: #2f6fde;
+  --color-cover-yellow: #e9b50b;
+  --color-cover-green: #2e9e5b;
+  --color-cover-orange: #ee7f2d;
+  --color-cover-violet: #8a56c9;
+  --color-cover-brown: #8b6b4e;
+  --color-cover-grey: #7c879c;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1a2350;
+  --card: #ffffff;
+  --card-foreground: #1a2350;
+  --popover: #ffffff;
+  --popover-foreground: #1a2350;
+  --primary: #2a43c6;
+  --primary-foreground: #ffffff;
+  --secondary: #e9effb;
+  --secondary-foreground: #1a2350;
+  --muted: #f3f6fb;
+  --muted-foreground: #56617f;
+  --accent: #e9effb;
+  --accent-foreground: #1a2350;
+  --destructive: #c62f2a;
+  --border: #d3ddec;
+  --input: #8f9cbb;
+  --ring: #2a43c6;
+  --marker: #ffe23d;
+  --redpen: #c62f2a;
+  --redpen-soft: #fdeeed;
+  --correct: #1f7a4d;
+  --correct-soft: #e6f4ec;
+  --grid: #e1e9f4;
+  --margin-line: #eeb0aa;
+  --margin-w: 3.75rem;
+  --radius: 0.625rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --margin-w: 6rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overscroll-behavior-y: none;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* 5 mm squared paper. Only on the hero, the call screen and empty pages. */
+  .paper-grid {
+    background-color: var(--background);
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 1.25rem 1.25rem;
+  }
+
+  /* The margin line that every list in the app hangs on. */
+  .sheet {
+    background-image: linear-gradient(
+      to right,
+      transparent calc(var(--margin-w) - 1px),
+      var(--margin-line) calc(var(--margin-w) - 1px),
+      var(--margin-line) var(--margin-w),
+      transparent var(--margin-w)
+    );
+  }
+  .sheet-row {
+    display: grid;
+    grid-template-columns: var(--margin-w) minmax(0, 1fr);
+  }
+
+  /* A swipe of text marker behind the current choice. */
+  .marked {
+    background-image: linear-gradient(
+      100deg,
+      transparent 0.15em,
+      var(--marker) 0.35em,
+      var(--marker) calc(100% - 0.35em),
+      transparent calc(100% - 0.15em)
+    );
+    background-size: 100% 62%;
+    background-position: 0 68%;
+    background-repeat: no-repeat;
+  }
+
+  /* Wavy red underline, the way teachers mark a mistake. */
+  .red-wave {
+    text-decoration: underline wavy var(--redpen);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

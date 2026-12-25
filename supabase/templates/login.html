@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+  <body style="margin:0;padding:24px 16px;background:#ffffff;color:#1a2350;font-family:Verdana,Geneva,sans-serif;font-size:16px;line-height:1.55">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;text-align:left">
+            <tr>
+              <td>
+                <p style="margin:0 0 20px;font-size:20px;font-weight:bold">Lernbuddy</p>
+                <p style="margin:0 0 6px">Dein Code zum Anmelden:</p>
+                <p style="margin:0 0 20px;color:#56617f;font-size:14px">Your sign-in code:</p>
+                <p style="margin:0 0 24px;font-size:34px;font-weight:bold;letter-spacing:6px;color:#2a43c6">{{ .Token }}</p>
+                <p style="margin:0 0 24px">
+                  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}" style="display:inline-block;padding:12px 20px;background:#2a43c6;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold">Direkt anmelden / Sign in</a>
+                </p>
+                <p style="margin:0;color:#56617f;font-size:14px">
+                  Gültig für eine Stunde. Du hast das nicht angefordert? Dann ignoriere diese E-Mail.<br />
+                  Valid for one hour. Didn't ask for this? You can ignore this email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
