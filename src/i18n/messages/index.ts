@@ -1,12 +1,14 @@
 import type { Locale } from "../config";
+import { admin } from "./admin";
 import { auth } from "./auth";
 import { common } from "./common";
+import { credits } from "./credits";
 import { errors } from "./errors";
 import { landing } from "./landing";
 import { nav } from "./nav";
 import { privacy } from "./privacy";
 
-export const namespaces = { auth, common, errors, landing, nav, privacy };
+export const namespaces = { admin, auth, common, credits, errors, landing, nav, privacy };
 
 export type Namespace = keyof typeof namespaces;
 export type Messages = { [N in Namespace]: (typeof namespaces)[N]["de"] };
