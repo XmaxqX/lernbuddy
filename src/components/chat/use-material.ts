@@ -1,9 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { useProblemText } from "@/components/library/use-problem-text";
 import { useUploads } from "@/components/library/use-uploads";
 import type { LibraryDocument } from "@/lib/data/documents";
 
@@ -14,7 +14,7 @@ import type { MaterialOption } from "./material-sheet";
  * uploaded to the library, selected at once and usable as soon as they are read.
  */
 export function useMaterial(initial: MaterialOption[], subjectId: string | null, onAttached: (documentId: string) => void) {
-  const t = useTranslations("library");
+  const problem = useProblemText();
   const [documents, setDocuments] = useState(initial);
   const [reading, setReading] = useState<{ id: string; name: string }[]>([]);
 
@@ -31,13 +31,13 @@ export function useMaterial(initial: MaterialOption[], subjectId: string | null,
       list.flatMap((item) => {
         const document = body.documents.find((candidate) => candidate.id === item.id);
         if (document?.status === "failed") {
-          toast.error(`${document.name}: ${t("error_reading_failed")}`);
+          toast.error(`${document.name}: ${problem(document.problem, "reading_failed")}`);
           return [];
         }
         return document && document.status !== "ready" ? [{ id: document.id, name: document.name }] : [];
       }),
     );
-  }, [t]);
+  }, [problem]);
 
   const onRegistered = useCallback(
     (id: string) => {

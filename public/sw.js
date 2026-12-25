@@ -1,13 +1,19 @@
 // Only serves an offline page. Never caches anything personal.
-const CACHE = "lernbuddy-offline-v1";
+const CACHE = "lernbuddy-offline-v2";
+const PAGE = "/offline";
+
+async function store() {
+  const cache = await caches.open(CACHE);
+  const response = await fetch(new Request(PAGE, { cache: "reload" }));
+  if (!response.ok) throw new Error(`offline page: ${response.status}`);
+  const html = await response.clone().text();
+  // With its styles, which a later release may no longer have.
+  await cache.addAll([...new Set([...html.matchAll(/href="([^"]+\.css[^"]*)"/g)].map((match) => match[1]))]);
+  await cache.put(PAGE, response);
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.add(new Request("/offline", { cache: "reload" })))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(store().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -20,6 +26,8 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate") return;
-  event.respondWith(fetch(event.request).catch(async () => (await caches.match("/offline")) ?? Response.error()));
+  const { request } = event;
+  const fallback = request.mode === "navigate" ? PAGE : request.destination === "style" ? request : null;
+  if (!fallback) return;
+  event.respondWith(fetch(request).catch(async () => (await caches.match(fallback)) ?? Response.error()));
 });

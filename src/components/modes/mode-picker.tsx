@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
 interface ModeListProps {
   value: LearningMode;
   onChange: (mode: LearningMode) => void;
+  /** The choice is final: a tap or Enter, not a step with the arrow keys. */
+  onPick?: (mode: LearningMode) => void;
   name?: string;
 }
 
 /** The five learning modes as a list of radio buttons on margin paper. */
-export function ModeList({ value, onChange, name = "mode" }: ModeListProps) {
+export function ModeList({ value, onChange, onPick, name = "mode" }: ModeListProps) {
   const t = useTranslations("modes");
   return (
     <fieldset className="sheet border-y">
@@ -26,6 +28,13 @@ export function ModeList({ value, onChange, name = "mode" }: ModeListProps) {
         return (
           <label
             key={mode}
+            onClick={(event) => {
+              // The browser passes a tap on to the radio button as a second click, and arrow keys only send that one.
+              if (!(event.target instanceof HTMLInputElement)) onPick?.(mode);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") onPick?.(value);
+            }}
             className="sheet-row cursor-pointer border-b last:border-b-0 hover:bg-muted/60 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ring"
           >
             <span className="flex justify-end py-3.5 pr-3">
@@ -43,16 +52,24 @@ export function ModeList({ value, onChange, name = "mode" }: ModeListProps) {
   );
 }
 
-interface ModeSheetProps extends Omit<ModeListProps, "name"> {
+interface ModeSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  value: LearningMode;
+  onChange: (mode: LearningMode) => void;
 }
 
-/** The list in a sheet that closes once a mode is chosen. */
+/** The list in a sheet that closes once a mode is picked. Nobody hears about the stops on the way there. */
 export function ModeSheet({ open, onOpenChange, value, onChange }: ModeSheetProps) {
   const t = useTranslations("modes");
+  const [marked, setMarked] = useState<LearningMode | null>(null);
+  const close = (mode: LearningMode) => {
+    if (mode !== value) onChange(mode);
+    setMarked(null);
+    onOpenChange(false);
+  };
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close(marked ?? value))}>
       <SheetContent
         side="bottom"
         aria-describedby={undefined}
@@ -61,13 +78,7 @@ export function ModeSheet({ open, onOpenChange, value, onChange }: ModeSheetProp
         <SheetHeader className="pt-5 pb-3">
           <SheetTitle>{t("label")}</SheetTitle>
         </SheetHeader>
-        <ModeList
-          value={value}
-          onChange={(mode) => {
-            onChange(mode);
-            onOpenChange(false);
-          }}
-        />
+        <ModeList value={marked ?? value} onChange={setMarked} onPick={close} />
       </SheetContent>
     </Sheet>
   );

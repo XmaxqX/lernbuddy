@@ -24,6 +24,7 @@ export const landing = defineMessages({
     notesBody: "Nach jeder Einheit hält Lernbuddy fest, was sitzt und was noch nicht, und macht daraus Karteikarten.",
     aiNote: "Lernbuddy ist eine KI, kein Mensch, und kann sich irren.",
     privacy: "Datenschutz",
+    deleted: "Dein Konto und alles darin ist gelöscht.",
   },
   en: {
     title: "Tutoring that asks back.",
@@ -48,5 +49,6 @@ export const landing = defineMessages({
     notesBody: "After each session Lernbuddy writes down what sticks and what doesn't yet, and turns it into flashcards.",
     aiNote: "Lernbuddy is an AI, not a person, and it can be wrong.",
     privacy: "Privacy",
+    deleted: "Your account and everything in it has been deleted.",
   },
 });

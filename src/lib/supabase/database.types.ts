@@ -393,6 +393,9 @@ isOneToOne: false
 "credits_add":
 { Args: { "p_amount": number,"p_created_by"?: string,"p_idempotency_key": string,"p_note"?: string,"p_reason": Database["public"]['Enums']["credit_reason"],"p_user_id": string }; Returns: number
                            },
+"forgotten_uploads":
+{ Args: { "p_before": string,"p_limit"?: number }; Returns: string[]
+                           },
 "jobs_claim":
 { Args: { "p_job_id"?: number,"p_limit"?: number,"p_now"?: string }; Returns: {
               "attempts": number,

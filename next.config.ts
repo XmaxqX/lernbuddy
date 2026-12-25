@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   // rendering also unmounts the call screen on navigation, which the voice
   // lifecycle relies on. Revisit when Next.js makes cache components mandatory.
   cacheComponents: false,
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {

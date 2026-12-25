@@ -6,8 +6,8 @@ import { LanguageSwitch } from "@/components/shell/language-switch";
 import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
 
-export default async function LandingPage() {
-  const t = await getTranslations("landing");
+export default async function LandingPage({ searchParams }: PageProps<"/">) {
+  const [t, params] = await Promise.all([getTranslations("landing"), searchParams]);
   const parts = [
     { title: t("chatTitle"), body: t("chatBody") },
     { title: t("callTitle"), body: t("callBody") },
@@ -28,6 +28,11 @@ export default async function LandingPage() {
       </header>
 
       <main className="flex-1">
+        {params.deleted === "1" ? (
+          <p role="status" className="border-y bg-correct-soft px-4 py-3 text-center">
+            {t("deleted")}
+          </p>
+        ) : null}
         <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-10 md:pt-14">
           <h1 className="text-[2.6rem] leading-[1.02] font-bold tracking-tight md:text-7xl">{t("title")}</h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed">{t("intro")}</p>

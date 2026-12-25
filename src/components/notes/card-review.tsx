@@ -33,19 +33,6 @@ export function CardReview({ cards }: { cards: CardView[] }) {
     setIndex(index + 1);
   }
 
-  // Space turns the card, 1 and 2 answer.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!card || event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
-      if (event.key === " ") {
-        event.preventDefault();
-        setFlipped((value) => !value);
-      } else if (flipped && (event.key === "1" || event.key === "2")) answer(event.key === "2");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   // The next card starts with "turn over", also for the keyboard.
   useEffect(() => {
     if (index > 0) flipButton.current?.focus({ preventScroll: true });

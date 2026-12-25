@@ -34,6 +34,7 @@ const schema = z.object({
   ADMIN_EMAILS: optional,
   CREDITS_STUB_PURCHASES: flag,
   CHAT_DAILY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(0).default(300)),
+  UPLOAD_DAILY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(0).default(50)),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

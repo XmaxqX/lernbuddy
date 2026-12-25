@@ -61,7 +61,7 @@ export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
                 <MarginRow
                   key={thread.id}
                   className="relative hover:bg-muted/60"
-                  margin={format.dateTime(new Date(thread.lastMessageAt), { day: "numeric", month: "numeric" })}
+                  margin={format.dateTime(new Date(thread.lastMessageAt), "dayMonth")}
                 >
                   <Link href={`/chat/${thread.id}`} className="font-medium wrap-anywhere after:absolute after:inset-0">
                     {thread.title}

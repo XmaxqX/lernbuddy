@@ -59,7 +59,7 @@ export default async function CreditsPage() {
         ) : (
           <MarginList>
             {rows.map((row) => (
-              <MarginRow key={row.id} margin={format.dateTime(new Date(row.created_at), { day: "numeric", month: "numeric" })}>
+              <MarginRow key={row.id} margin={format.dateTime(new Date(row.created_at), "dayMonth")}>
                 <div className="flex items-baseline justify-between gap-4">
                   <span>{row.reason === "consume" ? null : t(`reason_${row.reason}`)}</span>
                   <span className="font-heading text-lg font-semibold tabular-nums">

@@ -124,7 +124,7 @@ export default async function HomePage() {
                 <MarginRow
                   key={session.id}
                   className="relative hover:bg-muted/60"
-                  margin={format.dateTime(new Date(session.createdAt), { day: "numeric", month: "numeric" })}
+                  margin={format.dateTime(new Date(session.createdAt), "dayMonth")}
                 >
                   <Link href={`/sessions/${session.id}`} className="font-medium wrap-anywhere after:absolute after:inset-0">
                     {session.title ?? (session.status === "pending" ? t("writing") : t(session.kind === "voice" ? "untitledCall" : "untitledChat"))}

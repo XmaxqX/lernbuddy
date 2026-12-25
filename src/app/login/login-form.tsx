@@ -14,7 +14,14 @@ type Problem = "errorInvalidEmail" | "errorSend" | "errorRate" | "errorCode" | "
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function LoginForm({ next, initialError }: { next: string; initialError: "link" | "google" | null }) {
+interface LoginFormProps {
+  next: string;
+  initialError: "link" | "google" | null;
+  /** Google sign-in is set up in Supabase. */
+  google: boolean;
+}
+
+export function LoginForm({ next, initialError, google }: LoginFormProps) {
   const t = useTranslations("auth");
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -173,14 +180,18 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
           {busy ? t("sending") : t("send")}
         </Button>
       </form>
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        {t("or")}
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      <Button type="button" variant="outline" onClick={onGoogle} disabled={busy}>
-        {t("google")}
-      </Button>
+      {google ? (
+        <>
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t("or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <Button type="button" variant="outline" onClick={onGoogle} disabled={busy}>
+            {t("google")}
+          </Button>
+        </>
+      ) : null}
     </div>
   );
 }

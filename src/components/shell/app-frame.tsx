@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -41,7 +42,12 @@ export async function AppFrame({ children, admin, focus = false, status }: AppFr
             <Link href="/home" aria-label="Lernbuddy" className="rounded-md">
               <LogoMark />
             </Link>
-            {status}
+            <div className="flex items-center">
+              {status}
+              <Link href="/settings" aria-label={t("settings")} className="-mr-2.5 grid size-11 place-items-center rounded-md hover:bg-muted">
+                <Settings aria-hidden className="size-5.5" strokeWidth={1.75} />
+              </Link>
+            </div>
           </header>
         )}
         <main id="content" tabIndex={-1} className={cn("flex flex-1 flex-col outline-none", !focus && "pb-20 md:pb-0")}>

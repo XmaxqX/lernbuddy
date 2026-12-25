@@ -28,6 +28,8 @@ export const TOKEN_PRICES: Record<string, { input: number; output: number }> = {
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 }, // requests up to 100k tokens
   "claude-sonnet-5-6": { input: 2, output: 10 },
+  "gemini-embedding-2": { input: 0.2, output: 0 },
+  "mistral-embed": { input: 0.1, output: 0 },
 };
 
 export function estimateTokenCost(model: string, inputTokens: number, outputTokens: number): number {

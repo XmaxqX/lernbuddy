@@ -156,7 +156,7 @@ export function PreCall({
                       onChange={() => setLanguage(code)}
                       className="sr-only"
                     />
-                    <span className={cn("font-hand text-[1.05rem] leading-8 text-primary", language === code ? "marked -mx-1 px-1" : "opacity-60")}>
+                    <span className={cn("font-hand text-[1.05rem] leading-8", language === code ? "marked -mx-1 px-1 text-primary" : "text-muted-foreground")}>
                       {code === "de" ? "Deutsch" : "English"}
                     </span>
                   </label>
@@ -228,11 +228,11 @@ function LabelRow({ field, value, onClick }: { field: string; value: string; onC
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      aria-label={t("change", { field, value })}
       className="grid w-full grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline border-b border-primary/30 py-2 text-left hover:bg-muted"
     >
       <span className="text-sm text-muted-foreground">{field}</span>
       <span className="line-clamp-2 font-hand text-[1.05rem] leading-8 text-primary wrap-anywhere">{value}</span>
+      <span className="sr-only">{t("change")}</span>
       <ChevronRight aria-hidden className="size-4 self-center text-muted-foreground" />
     </button>
   );

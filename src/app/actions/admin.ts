@@ -17,7 +17,7 @@ export type GrantResult = { ok: true; balance: number } | { ok: false; error: "e
 
 export async function grantCredits(raw: z.input<typeof input>): Promise<GrantResult> {
   const user = await requireUser();
-  if (!isAdmin(user)) throw new Error("forbidden");
+  if (!(await isAdmin(user))) throw new Error("forbidden");
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "errorAmount" };
   try {

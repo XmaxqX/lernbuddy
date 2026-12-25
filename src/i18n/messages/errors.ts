@@ -3,7 +3,7 @@ import { defineMessages } from "../define";
 export const errors = defineMessages({
   de: {
     title: "Da ist etwas schiefgegangen",
-    body: "Deine Daten sind gespeichert. Lade die Seite neu, und wenn es wieder passiert, versuche es in ein paar Minuten nochmal.",
+    body: "Deine Daten sind gespeichert. Versuche es nochmal. Klappt es wieder nicht, warte ein paar Minuten.",
     notFoundTitle: "Diese Seite gibt es nicht",
     notFoundBody: "Vielleicht wurde sie gelöscht oder der Link ist unvollständig.",
     goHome: "Zu Heute",
@@ -17,7 +17,7 @@ export const errors = defineMessages({
   },
   en: {
     title: "Something went wrong",
-    body: "Your data is saved. Reload the page, and if it happens again, try once more in a few minutes.",
+    body: "Your data is saved. Try again. If it still doesn't work, wait a few minutes.",
     notFoundTitle: "This page doesn't exist",
     notFoundBody: "It may have been deleted, or the link is incomplete.",
     goHome: "Go to Today",

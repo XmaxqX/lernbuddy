@@ -17,25 +17,10 @@ import { ACCEPT_DOCUMENTS, ACCEPT_IMAGES, isImageMime } from "@/lib/documents/ty
 import type { Subject } from "@/lib/subjects";
 
 import { DeleteDocumentDialog, EditDocumentDialog } from "./document-dialogs";
+import { useProblemText } from "./use-problem-text";
 import { useUploads } from "./use-uploads";
 
 const POLL_MS = 2500;
-const KNOWN_PROBLEMS = [
-  "password",
-  "corrupt",
-  "no_text",
-  "too_long",
-  "wrong_type",
-  "reading_failed",
-  "missing_file",
-  "too_big",
-  "upload",
-] as const;
-type Problem = (typeof KNOWN_PROBLEMS)[number];
-
-function asProblem(code: string | null): Problem {
-  return (KNOWN_PROBLEMS as readonly string[]).includes(code ?? "") ? (code as Problem) : "reading_failed";
-}
 
 interface LibraryViewProps {
   initialDocuments: LibraryDocument[];
@@ -44,6 +29,7 @@ interface LibraryViewProps {
 
 export function LibraryView({ initialDocuments, subjects }: LibraryViewProps) {
   const t = useTranslations("library");
+  const problem = useProblemText();
   const router = useRouter();
   const [documents, setDocuments] = useState(initialDocuments);
   const [subjectId, setSubjectId] = useState<string | null>(null);
@@ -154,7 +140,7 @@ export function LibraryView({ initialDocuments, subjects }: LibraryViewProps) {
                       <p className="truncate font-medium">{item.name}</p>
                       {item.error ? (
                         <p role="alert" className="text-redpen">
-                          {t(`error_${asProblem(item.error)}`)}
+                          {problem(item.error, "upload")}
                         </p>
                       ) : (
                         <>
@@ -228,6 +214,7 @@ interface DocumentRowProps {
 
 function DocumentRow({ document, subject, onEdit, onDelete, onRetry }: DocumentRowProps) {
   const t = useTranslations("library");
+  const problem = useProblemText();
   const common = useTranslations("common");
   const size =
     document.pageCount !== null
@@ -243,7 +230,7 @@ function DocumentRow({ document, subject, onEdit, onDelete, onRetry }: DocumentR
           <p className="font-medium break-words">{document.name}</p>
           {document.status === "failed" ? (
             <div role="status">
-              <p className="mt-0.5 leading-relaxed text-redpen">{t(`error_${asProblem(document.problem)}`)}</p>
+              <p className="mt-0.5 leading-relaxed text-redpen">{problem(document.problem, "reading_failed")}</p>
               {document.problem === "reading_failed" ? (
                 <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
                   {common("retry")}

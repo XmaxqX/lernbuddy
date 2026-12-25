@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { UsageTable } from "@/components/admin/usage-table";
 import { GrantForm } from "@/components/credits/grant-form";
 import { MarginList, MarginRow, Page, Section } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isAdmin, requireUser } from "@/lib/auth";
+import { usageOfLastDays } from "@/lib/data/usage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,11 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const user = await requireUser();
-  if (!isAdmin(user)) notFound();
+  if (!(await isAdmin(user))) notFound();
 
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim() : "";
-  const [t, credits] = await Promise.all([getTranslations("admin"), getTranslations("credits")]);
+  const [t, credits, usage] = await Promise.all([getTranslations("admin"), getTranslations("credits"), usageOfLastDays(30)]);
 
   let students: { id: string; email: string; display_name: string | null; balance: number }[] = [];
   if (query.length >= 2) {
@@ -56,6 +58,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             ))}
           </MarginList>
         ) : null}
+      </Section>
+      <Section title={t("usageTitle")}>
+        <UsageTable rows={usage} />
       </Section>
     </Page>
   );

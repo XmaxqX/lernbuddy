@@ -22,7 +22,6 @@ export function Shelf({ books }: ShelfProps) {
           <li key={subjectId ?? "none"}>
             <Link
               href={`/notes/${subjectId ?? "none"}`}
-              aria-label={t("openBook", { subject: name })}
               className={cn(
                 "relative flex aspect-[4/5] flex-col justify-start overflow-hidden rounded-l-md rounded-r-xl pt-7 pr-3 pl-7 transition-transform hover:-translate-y-0.5",
                 subject ? coverClass(subject.color) : "bg-cover-grey",

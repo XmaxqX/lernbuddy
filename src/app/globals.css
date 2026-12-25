@@ -133,7 +133,18 @@
   }
 }
 
+/* Most pages are there before anyone needs to see a placeholder. */
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
+}
+
 @layer components {
+  .appear-late {
+    animation: appear-late 0.2s 0.25s ease-out backwards;
+  }
+
   /* 5 mm squared paper. Only on the hero, the call screen and empty pages. */
   .paper-grid {
     background-color: var(--background);

@@ -18,7 +18,7 @@ export function dayName(date: string, today: string, t: ReturnType<typeof useTra
   });
 }
 
-/** For the narrow margin: "Fr 15.1." */
+/** For the narrow margin: "Fr., 15.1." or "Fri, Jan 15", only breaking after the comma. */
 export function shortDay(date: string, format: ReturnType<typeof useFormatter>): string {
-  return format.dateTime(dayDate(date), { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" });
+  return format.dateTime(dayDate(date), "weekdayDayMonth", { timeZone: "UTC" }).replace(/([^,]) /g, "$1\u00a0");
 }

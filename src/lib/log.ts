@@ -5,6 +5,10 @@ function serializeError(error: unknown) {
   if (error instanceof Error) {
     return { name: error.name, message: error.message, stack: error.stack?.split("\n").slice(0, 6).join("\n") };
   }
+  // Supabase reports errors as plain objects.
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return { message: String(error.message), code: "code" in error ? error.code : undefined };
+  }
   return { message: String(error) };
 }
 

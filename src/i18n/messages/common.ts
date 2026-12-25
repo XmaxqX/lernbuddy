@@ -21,8 +21,8 @@ export const common = defineMessages({
     german: "Deutsch",
     english: "Englisch",
     switchLanguage: "Sprache wechseln",
-    signOut: "Abmelden",
     more: "Mehr",
+    loading: "Wird geladen",
   },
   en: {
     appName: "Lernbuddy",
@@ -44,7 +44,7 @@ export const common = defineMessages({
     german: "German",
     english: "English",
     switchLanguage: "Change language",
-    signOut: "Sign out",
     more: "More",
+    loading: "Loading",
   },
 });

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ApiError, json, readJson, requireApiUser, requireConsent, respond } from "@/lib/api";
 import { listDocuments } from "@/lib/data/documents";
 import { FILE_TYPES, fileExtension, MAX_FILE_BYTES } from "@/lib/documents/types";
+import { serverEnv } from "@/lib/env";
 import { enqueueJob, runJobs } from "@/lib/jobs/queue";
 import { log } from "@/lib/log";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,6 +40,18 @@ export async function POST(request: Request) {
     if (!body.path.startsWith(`${user.id}/documents/`) || body.path.includes("..")) throw new ApiError("invalid", 400);
 
     const admin = createAdminClient();
+    const limit = serverEnv().UPLOAD_DAILY_LIMIT;
+    if (limit > 0) {
+      const { count } = await admin
+        .from("documents")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+      if ((count ?? 0) >= limit) {
+        await admin.storage.from("uploads").remove([body.path]);
+        throw new ApiError("limit", 429);
+      }
+    }
     const { data: file, error: infoError } = await admin.storage.from("uploads").info(body.path);
     if (infoError || !file) throw new ApiError("missing_file", 404);
     if ((file.size ?? 0) > MAX_FILE_BYTES) {

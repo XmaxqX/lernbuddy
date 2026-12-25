@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarDays, FolderOpen, Layers, type LucideIcon, MessageCircle, NotebookText, Phone } from "lucide-react";
+import { CalendarCheck, CalendarDays, FolderOpen, Layers, type LucideIcon, MessageCircle, NotebookText, Phone, Settings } from "lucide-react";
 
 import type { Messages } from "@/i18n/messages";
 
@@ -18,4 +18,5 @@ export const navItems: NavItem[] = [
   { href: "/notes", label: "notes", icon: NotebookText, tab: true },
   { href: "/notes/cards", label: "cards", icon: Layers },
   { href: "/plan", label: "plan", icon: CalendarDays },
+  { href: "/settings", label: "settings", icon: Settings },
 ];

@@ -1,14 +1,162 @@
 # Lernbuddy
 
-Bilingual (German/English) AI tutor for students: free chat, paid voice calls, study notes, flashcards and a light study plan.
+A German/English AI tutor for students. Chat is free, a voice call costs one credit and lasts up to 60 minutes. The tutor reads the student's own material, writes study notes and flashcards after every session, and keeps a light study plan.
 
-Work in progress. Setup so far:
+**Read [Before you launch](#before-you-launch) first if real students are going to use this.** Google and ElevenLabs don't allow apps for under-18s without further steps, so the app asks for a minimum age of 18 as it is.
+
+## Try it without any API key
+
+You need Node.js 22 or newer and Docker.
 
 ```bash
 npm install
-npm run db:start            # local Supabase, needs Docker
-cp .env.example .env.local  # paste the publishable and secret key it printed
+npm run db:start            # local Supabase; prints a publishable and a secret key
+cp .env.example .env.local  # then fill in the lines below
 npm run dev                 # http://localhost:3000
 ```
 
-Sign-in e-mails land in the local inbox at http://127.0.0.1:54324.
+```ini
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=   # from db:start
+SUPABASE_SECRET_KEY=                    # from db:start
+ADMIN_EMAILS=you@example.com            # may open /admin
+AI_PROVIDER=mock
+EMBEDDING_PROVIDER=mock
+VOICE_PROVIDER=mock
+CREDITS_STUB_PURCHASES=true
+CRON_SECRET=anything
+```
+
+Sign-in e-mails land in the local inbox at <http://127.0.0.1:54324>. Answers and calls are scripted in this mode and say so; everything around them is real: uploads, credits, the clock, reconnecting, notes, flashcards, plan. During a demo call the browser console has `lernbuddyCall.drop()` (connection lost), `.silence()` and `.goodbye()`.
+
+`VOICE_SESSION_SECONDS=360` makes a call six minutes long, so the 5-minute notice, the wrap-up and the end take a few minutes to see instead of an hour.
+
+## Real AI
+
+| What | Setting | Key |
+| --- | --- | --- |
+| Chat, notes, reading photos | `AI_PROVIDER=gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey), with billing on: in the EU, Google requires the paid tier for apps |
+| the same with Claude | `AI_PROVIDER=anthropic` | `ANTHROPIC_API_KEY` from the [Claude Console](https://platform.claude.com) |
+| Search in uploaded material | `EMBEDDING_PROVIDER=gemini` or `mistral` | `GEMINI_API_KEY`, or `MISTRAL_API_KEY` from [Mistral](https://console.mistral.ai) |
+| Calls | `VOICE_PROVIDER=elevenlabs` | `ELEVENLABS_API_KEY`, see below |
+
+Models and list prices are in `src/lib/ai/models.ts`. Changing the embedding provider later means uploading all documents again, because vectors of two models can't be compared.
+
+### The voice agent
+
+A script creates and updates the ElevenLabs agent: prompt, the four tools, turn-taking, privacy settings, the 65-minute limit and the post-call webhook. There is nothing to click together in their dashboard.
+
+1. Create an [API key](https://elevenlabs.io/app/settings/api-keys). A credit quota on the key caps what can go wrong.
+2. Set `ELEVENLABS_API_KEY` and `VOICE_TOOL_SECRET` (`openssl rand -hex 32`).
+3. Run `npm run voice:setup` and copy the `ELEVENLABS_AGENT_ID` and `ELEVENLABS_WEBHOOK_SECRET` it prints.
+4. It also lists German voices with audio samples. For another one, set `ELEVENLABS_VOICE_ID` and run it again.
+
+ElevenLabs has to reach your app for the tools (search material, read notes, save plans, switch mode by voice). On your own computer, open a tunnel:
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+npm run voice:setup -- --url https://<name>.trycloudflare.com
+```
+
+Without a tunnel calls still work, just without these tools. Run the script again after changing `src/lib/voice/agent.ts`, and with your real address after deploying. `--dry-run` only shows what it would send.
+
+## Deploy
+
+1. **Supabase.** Create a project in an EU region, then:
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>
+   npx supabase db push
+   ```
+
+   This creates all tables, rules and the private `uploads` bucket. Take the URL, the publishable and the secret key from *Project Settings → API Keys*.
+
+2. **Sign-in** (*Authentication* in the Supabase dashboard).
+   - *URL Configuration*: your address as Site URL, and `https://your-address/**` as redirect URL.
+   - *Emails → SMTP*: connect a mail provider such as Resend or Brevo. Without one, Supabase only writes to members of your own team, twice an hour ([docs](https://supabase.com/docs/guides/auth/auth-smtp)).
+   - *Emails → Templates*: paste `supabase/templates/login.html` into both **Confirm signup** and **Magic link**. The app asks for the six-digit code in it.
+   - Leave **Confirm email** on. Admin rights hang on the address, so the app refuses them while it is off.
+   - *Google*, optional: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect address `https://<ref>.supabase.co/auth/v1/callback` and enter it under *Providers*. The button on the login page appears by itself after about five minutes.
+
+3. **The app.** Any host that runs Next.js works. On Vercel: import the repository, pick a function region near your database, and add the variables from `.env.example`. `NEXT_PUBLIC_*` values are built in, so redeploy after changing them. Set `NEXT_PUBLIC_APP_URL` to the final address, and new values for `CRON_SECRET` and `VOICE_TOOL_SECRET`. Leave `CREDITS_STUB_PURCHASES` at `false`: it gives credits away.
+
+4. **Voice.** `npm run voice:setup -- --url https://your-address`, then put the two printed values into your host's settings.
+
+5. **Background work.** Something has to call `/api/cron/jobs` every minute with `Authorization: Bearer <CRON_SECRET>`. It closes calls nobody came back to, writes missing notes and retries failed jobs. `supabase/snippets/cron.sql` sets this up inside Supabase, whatever your host allows (Vercel's free plan only offers daily jobs).
+
+6. **Try it for real**: sign in, upload a scanned page, ask about it, make a short call, switch the mode by voice, hang up, read the notes, look at the costs in `/admin`.
+
+## Before you launch
+
+I'm not a lawyer; these are the points to settle with one.
+
+- **Under-18s.** Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) rule out apps directed at or likely to be used by minors. ElevenLabs' [use policy](https://elevenlabs.io/use-policy) does the same unless they approve it in writing. That covers most school students. The realistic way there: `AI_PROVIDER=anthropic` ([allows it with safeguards](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors)) and `EMBEDDING_PROVIDER=mistral` (13+, parental consent) for chat, written approval from ElevenLabs for calls, a consent step for parents, and only then a lower `NEXT_PUBLIC_MIN_AGE`.
+- **GDPR.** Sign data processing agreements with Supabase, your host, the AI providers, ElevenLabs and your mail provider. Fill in `NEXT_PUBLIC_OPERATOR` and `NEXT_PUBLIC_CONTACT_EMAIL`, and have the privacy page checked. Austria and Germany also require an imprint, which isn't part of the app.
+- **EU AI Act.** The Commission's [examples](https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training) treat apps for informal learning without certificates as not high-risk. A school that used the scores for grades or admission would change that.
+- **Payments** aren't built. "Buy credits" is a stub, admins grant credits in `/admin`. The ledger is ready for Stripe Checkout: call `addCredits()` with the reason `purchase` and the Stripe event id as `idempotencyKey` from a webhook.
+
+## What it costs
+
+| | about |
+| --- | --- |
+| A 60-minute call | $5 plus the language model (ElevenLabs: $0.08 a minute, silence over 10 seconds almost free) |
+| An answer in the chat | 1 cent with Gemini 3.8 Flash, less than a tenth of that with Claude Haiku 5.5 |
+| Notes after a session, a scanned page | well under 1 cent |
+
+Estimated from list prices of 25 December 2026. `/admin` shows the last 30 days by model and what a call costs on average. For calls it uses the amount ElevenLabs reports afterwards.
+
+Limits against abuse: 300 messages and 50 files per student and day (`CHAT_DAILY_LIMIT`, `UPLOAD_DAILY_LIMIT`), 500 pages per document, 60 pages read by a vision model per scan.
+
+## How credits and calls work
+
+The database decides, not the browser (`supabase/migrations/*_credits_and_voice.sql`, tests in `tests/db/credits.test.ts`).
+
+- `credit_ledger` is append-only, even for the server. The balance is the sum. Unique constraints per call and reason make retries and double clicks harmless.
+- A call reserves a credit, and uses it at a normal end. It comes back if the call never connected, or broke off in the first 3 minutes because of the connection or the provider. Hanging up early uses it, after a confirmation.
+- Browsers report every 15 seconds. Only connected time counts. After a drop the clock stands still for up to 10 minutes; reconnecting continues the same call, with what was said so far.
+- At 5 minutes the tutor gives a notice, at 2 it wraps up, at 60:00 it says goodbye. The server refuses anything after that, and the provider cuts each connection at 65 minutes.
+- Before a refund the server asks ElevenLabs how long the call really was.
+
+## Decisions
+
+Where the spec left room or contradicted itself:
+
+- **Planning questions.** Section 7 says "one or two" after a session and "at most one per touchpoint". The stricter one won. "Not now" silences that question for 7 days and all others for half a day.
+- **Confirmation before hanging up** shows whenever more than 2 minutes are left, not only in the first 3, because the credit is gone either way.
+- **Sign-in by code**, with a link in the same e-mail. Links alone fail when the mail app opens them in another browser, which is normal on phones.
+- **Mastery is calculated, not guessed by a model**: from right and wrong answers and the tutor's rating of explanations. A first session can't pass 75, "mastered" takes 80 or more in at least two sessions.
+- **Notes you edited are never overwritten.** New observations are added next to them.
+- **The knowledge profile** given to the tutor is put together from the rows without a model, so a deleted note is gone from it at once.
+- **A chat session** ends with "Done", by leaving, or after 30 idle minutes, and gets notes from the second message on. Coming back within 2 hours continues the same summary.
+- **Search** compares all chunks of one student exactly instead of using an approximate index. At a few thousand chunks per student that is fast and misses nothing.
+- **Uploads** go straight from the browser to private storage, past the request size limits of serverless hosts, and are checked again by content on the server.
+- **ElevenLabs keeps no audio** and deletes transcripts after 30 days, or when the student deletes the account.
+- **No dark mode, no e-mail reminders** in v1.
+
+## Known limits
+
+- Real AI answers, OCR and real calls have not been tested: there were no API keys while this was built. Requests were checked against the official schemas and a stand-in server.
+- A student who cuts the connection on purpose within 3 minutes gets the credit back every time, as the spec asks. The log shows it (`voice.ended`, `"credit":"refunded"`).
+- If the student says nothing for about 10 minutes, ElevenLabs hangs up. The app treats that like a lost connection.
+- Hanging up a call from the server needs ElevenLabs' enterprise monitoring (`ELEVENLABS_MONITORING`). Without it, a modified browser could talk until the 65-minute limit of the connection.
+
+## Code
+
+| | |
+| --- | --- |
+| `src/app` | pages, API routes, server actions |
+| `src/components` | screens, by feature |
+| `src/lib/tutor` | system prompt, modes, retrieval, citations |
+| `src/lib/voice` | `VoiceProvider` interface, ElevenLabs and demo provider, call life cycle. A new provider needs one file here and one in `src/components/call/transports` |
+| `src/lib/documents` | parsing, OCR, chunking |
+| `src/lib/notes`, `src/lib/coach` | notes job, mastery, plan suggestions, next step |
+| `src/i18n/messages` | all texts, German next to English |
+| `supabase/migrations` | tables, Row Level Security, credit and call functions |
+
+```bash
+npm run check      # types, lint, tests (no Docker needed, the database runs in memory)
+npm run db:reset   # empty local database, all migrations again
+npm run db:types   # after changing a migration
+```
+
+Logs are one JSON object per line (`credits.*`, `voice.*`, `jobs.*`, `account.*`), without message texts or e-mail addresses.

@@ -46,7 +46,7 @@ export function MarginList({ className, ...props }: ComponentProps<"ul">) {
 export function MarginRow({ margin, children, className, ...props }: ComponentProps<"li"> & { margin?: ReactNode }) {
   return (
     <li className={cn("sheet-row min-h-14 border-b last:border-b-0", className)} {...props}>
-      <div className="min-w-0 py-3 pr-2.5 pl-2 text-right text-sm leading-6 text-muted-foreground md:pr-4">{margin}</div>
+      <div className="min-w-0 py-3 pr-2 pl-1 text-right text-sm leading-6 text-muted-foreground md:pr-4">{margin}</div>
       <div className="min-w-0 py-3 pr-4 pl-3.5 md:pl-5">{children}</div>
     </li>
   );

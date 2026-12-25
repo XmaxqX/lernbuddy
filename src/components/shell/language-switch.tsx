@@ -23,7 +23,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
           key={locale}
           type="button"
           lang={locale}
-          aria-label={t(labels[locale])}
+          aria-label={`${locale.toUpperCase()}: ${t(labels[locale])}`}
           aria-pressed={locale === active}
           disabled={pending}
           onClick={() =>

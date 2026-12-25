@@ -16,6 +16,7 @@ import { notes } from "./notes";
 import { plan } from "./plan";
 import { privacy } from "./privacy";
 import { session } from "./session";
+import { settings } from "./settings";
 import { welcome } from "./welcome";
 
 export const namespaces = {
@@ -36,6 +37,7 @@ export const namespaces = {
   plan,
   privacy,
   session,
+  settings,
   welcome,
 };
 

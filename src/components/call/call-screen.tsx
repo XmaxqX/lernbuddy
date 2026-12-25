@@ -79,7 +79,7 @@ export function CallScreen({ state, turns }: CallScreenProps) {
   const urgent = call.remainingSeconds <= 300;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <main className="flex h-dvh flex-col">
       {Transport && connection && events ? (
         <Transport key={connection.conversationId} connection={connection} muted={muted} events={events} />
       ) : null}
@@ -106,7 +106,7 @@ export function CallScreen({ state, turns }: CallScreenProps) {
               <VoiceLine levels={controller.levels} className="h-20 w-full" />
               <StateLabel call={call} muted={muted} />
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <Button size="lg" variant="outline" aria-pressed={muted} disabled={!connected} onClick={() => setMuted(!muted)}>
+                <Button size="lg" variant="outline" disabled={!connected} onClick={() => setMuted(!muted)}>
                   {muted ? <MicOff aria-hidden className="size-5 text-redpen" /> : <Mic aria-hidden className="size-5" />}
                   {muted ? t("unmute") : t("mute")}
                 </Button>
@@ -135,7 +135,7 @@ export function CallScreen({ state, turns }: CallScreenProps) {
         interrupted={interrupted}
         onConfirm={controller.hangUp}
       />
-    </div>
+    </main>
   );
 }
 
@@ -206,7 +206,7 @@ function Interrupted({ call, onReconnect, onEnd }: { call: CallSnapshot; onRecon
 function Gone({ elsewhere }: { elsewhere: boolean }) {
   const t = useTranslations("call");
   return (
-    <div className="paper-grid flex min-h-dvh flex-col justify-center px-6">
+    <main className="paper-grid flex min-h-dvh flex-col justify-center px-6">
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-2xl font-bold">{elsewhere ? t("elsewhereTitle") : t("doneTitle")}</h1>
         {elsewhere ? <p className="mt-2 leading-relaxed">{t("elsewhereBody")}</p> : null}
@@ -214,7 +214,7 @@ function Gone({ elsewhere }: { elsewhere: boolean }) {
           <Link href="/home">{t("home")}</Link>
         </Button>
       </div>
-    </div>
+    </main>
   );
 }
 

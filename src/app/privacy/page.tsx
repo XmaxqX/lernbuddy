@@ -23,6 +23,7 @@ export default async function PrivacyPage() {
   const sections = [
     { title: t("transcriptTitle"), body: t("transcriptBody") },
     { title: t("storedTitle"), body: t("storedBody") },
+    { title: t("durationTitle"), body: t("durationBody") },
     { title: t("processorsTitle"), body: t("processorsBody", { ai, voice: voiceNames[env.VOICE_PROVIDER] }) },
     { title: t("rightsTitle"), body: t("rightsBody") },
     { title: t("operatorTitle"), body: publicEnv.operator || t("operatorMissing") },

@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 
 import { isLocale, LOCALE_COOKIE, negotiateLocale, safeTimeZone, TIME_ZONE_COOKIE } from "./config";
+import { getFormats } from "./formats";
 import { getMessages } from "./messages";
 
 export default getRequestConfig(async () => {
@@ -14,5 +15,6 @@ export default getRequestConfig(async () => {
     timeZone: safeTimeZone(cookieStore.get(TIME_ZONE_COOKIE)?.value),
     now: new Date(),
     messages: getMessages(locale),
+    formats: getFormats(locale),
   };
 });
