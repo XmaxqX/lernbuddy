@@ -1,0 +1,14 @@
+@import "../src/app/globals.css";
+@source "../src";
+@source ".";
+
+:root {
+  --font-hanken: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-gabarito: "Gabarito Variable", "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-hand-school: "Playwrite DE Grund", "Hanken Grotesk Variable", cursive;
+}
+
+/* The layout of the app expects its parts right inside the body. */
+#root {
+  display: contents;
+}

@@ -32,7 +32,7 @@ const components: Components = {
       return (
         <a
           href={href}
-          className="mx-0.5 inline-grid h-5 min-w-5 place-items-center rounded-sm bg-secondary px-1 align-[0.1em] text-xs font-semibold text-primary no-underline"
+          className="mx-0.5 rounded-sm bg-secondary px-1.5 py-0.5 align-[0.1em] text-xs font-semibold text-primary no-underline"
         >
           {children}
         </a>

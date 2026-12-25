@@ -2,6 +2,8 @@
 
 A German/English AI tutor for students. Chat is free, a voice call costs one credit and lasts up to 60 minutes. The tutor reads the student's own material, writes study notes and flashcards after every session, and keeps a light study plan.
 
+**[Click through the demo](https://xmaxqx.github.io/lernbuddy/)**: the app's real pages with a made-up student, running completely in the browser. Answers and calls are scripted there, nothing is saved, and the yellow button leads to the start page, onboarding and the admin page. More under [The demo website](#the-demo-website).
+
 **Read [Before you launch](#before-you-launch) first if real students are going to use this.** Google and ElevenLabs don't allow apps for under-18s without further steps, so the app asks for a minimum age of 18 as it is.
 
 ## Try it without any API key
@@ -58,6 +60,17 @@ npm run voice:setup -- --url https://<name>.trycloudflare.com
 ```
 
 Without a tunnel calls still work, just without these tools. Run the script again after changing `src/lib/voice/agent.ts`, and with your real address after deploying. `--dry-run` only shows what it would send.
+
+## The demo website
+
+`demo/` runs the pages, server actions and API routes of `src/` in the browser: the database is a few arrays, the tutor is a script, and `demo/vite.config.ts` lists what replaces the server. Nothing in `src/` knows about it.
+
+```bash
+npm run demo:dev     # http://localhost:5173
+npm run demo:build   # static files in demo-dist/
+```
+
+`.github/workflows/demo.yml` builds it on every push to `main` and puts it on the `gh-pages` branch. GitHub serves that branch as a website once it is chosen under Settings → Pages. That needs a public repository or a paid GitHub plan.
 
 ## Deploy
 

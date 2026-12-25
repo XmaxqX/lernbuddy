@@ -17,6 +17,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts",
     "voice:setup": "tsx scripts/voice-setup.mts",
+    "demo:dev": "vite --config demo/vite.config.ts",
+    "demo:build": "vite build --config demo/vite.config.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
@@ -56,7 +58,11 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@electric-sql/pglite-pgvector": "^0.2.0",
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/playwrite-de-grund": "^5.3.1",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
     "@types/heic-convert": "^2.1.1",
     "@types/node": "^22.20.8",
     "@types/react": "^19",
@@ -67,6 +73,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "overrides": {

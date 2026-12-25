@@ -44,3 +44,6 @@ next-env.d.ts
 # test artefacts
 /test-results/
 /playwright-report/
+
+# demo website
+/demo-dist/
