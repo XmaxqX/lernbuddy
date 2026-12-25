@@ -1,5 +1,9 @@
 -- Foundation: privileges, shared types, profiles, subjects, exams.
 
+-- First, so that the rules below don't apply to the extension's own functions.
+create schema if not exists extensions;
+create extension if not exists vector with schema extensions;
+
 -- Nothing in `public` is reachable through the Data API unless a migration
 -- grants it. Row Level Security then decides which rows.
 alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
@@ -9,9 +13,6 @@ alter default privileges for role postgres revoke execute on functions from publ
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
 alter default privileges for role postgres in schema public grant execute on functions to service_role;
-
-create schema if not exists extensions;
-create extension if not exists vector with schema extensions;
 
 create type public.learning_mode as enum ('socratic', 'explainer', 'quiz', 'teach_back', 'exam_drill');
 

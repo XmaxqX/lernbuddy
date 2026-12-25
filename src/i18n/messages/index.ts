@@ -5,10 +5,11 @@ import { common } from "./common";
 import { credits } from "./credits";
 import { errors } from "./errors";
 import { landing } from "./landing";
+import { library } from "./library";
 import { nav } from "./nav";
 import { privacy } from "./privacy";
 
-export const namespaces = { admin, auth, common, credits, errors, landing, nav, privacy };
+export const namespaces = { admin, auth, common, credits, errors, landing, library, nav, privacy };
 
 export type Namespace = keyof typeof namespaces;
 export type Messages = { [N in Namespace]: (typeof namespaces)[N]["de"] };

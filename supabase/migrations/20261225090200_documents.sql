@@ -99,21 +99,20 @@ language sql stable security invoker set search_path = '' as $$
       and (coalesce(cardinality(p_document_ids), 0) = 0 or c.document_id = any (p_document_ids))
       and (p_subject_id is null or d.subject_id = p_subject_id)
   ),
-  -- Any matching word counts; ranking sorts out how many and how close.
-  terms as (
-    select (
-      coalesce(nullif(replace(plainto_tsquery('pg_catalog.german', p_query)::text, '&', '|'), ''), '')
-    ) as de, (
-      coalesce(nullif(replace(plainto_tsquery('pg_catalog.english', p_query)::text, '&', '|'), ''), '')
-    ) as en
+  -- Any matching word counts; ranking sorts out how many and how close. Words
+  -- that are filler in either language are dropped, or "die" would match everything.
+  words as (
+    select lexeme as word
+    from unnest(to_tsvector('pg_catalog.simple', p_query))
+    where to_tsvector('pg_catalog.german', lexeme) <> ''::tsvector
+      and to_tsvector('pg_catalog.english', lexeme) <> ''::tsvector
   ),
   query as (
-    select case
-      when de <> '' and en <> '' then de::tsquery || en::tsquery
-      when de <> '' then de::tsquery
-      when en <> '' then en::tsquery
-    end as q
-    from terms
+    select string_agg(
+      '(' || plainto_tsquery('pg_catalog.german', word)::text || ' | ' || plainto_tsquery('pg_catalog.english', word)::text || ')',
+      ' | '
+    )::tsquery as q
+    from words
   ),
   by_vector as (
     select id,

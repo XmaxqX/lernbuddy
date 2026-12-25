@@ -1,4 +1,4 @@
-import { CalendarCheck, type LucideIcon } from "lucide-react";
+import { CalendarCheck, FolderOpen, type LucideIcon } from "lucide-react";
 
 import type { Messages } from "@/i18n/messages";
 
@@ -10,4 +10,7 @@ export interface NavItem {
   tab?: boolean;
 }
 
-export const navItems: NavItem[] = [{ href: "/home", label: "today", icon: CalendarCheck, tab: true }];
+export const navItems: NavItem[] = [
+  { href: "/home", label: "today", icon: CalendarCheck, tab: true },
+  { href: "/library", label: "library", icon: FolderOpen, tab: true },
+];

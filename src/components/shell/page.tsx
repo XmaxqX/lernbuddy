@@ -56,7 +56,7 @@ export function MarginRow({ margin, children, className, ...props }: ComponentPr
 export function EmptyPage({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="paper-grid -mx-4 mt-6 border-y px-4 py-10 md:mx-0 md:rounded-lg md:border md:px-8">
-      <div className="max-w-md bg-background/85">
+      <div className="max-w-md">
         <p className="font-heading text-xl font-semibold">{title}</p>
         {children ? <p className="mt-1.5 leading-relaxed text-muted-foreground">{children}</p> : null}
         {action ? <div className="mt-5 flex flex-wrap gap-2">{action}</div> : null}

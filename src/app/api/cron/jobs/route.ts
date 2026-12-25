@@ -1,0 +1,18 @@
+import { json, respond } from "@/lib/api";
+import { serverEnv } from "@/lib/env";
+import { runJobs } from "@/lib/jobs/queue";
+import { sameSecret } from "@/lib/secrets";
+
+export const maxDuration = 300;
+
+/** Picks up retries and whatever a stopped server left behind. Call it every minute or so. */
+export async function GET(request: Request) {
+  return respond(async () => {
+    const given = request.headers.get("authorization")?.replace(/^Bearer /, "");
+    if (!sameSecret(given, serverEnv().CRON_SECRET)) return json({ error: "unauthorized" }, { status: 401 });
+    const deadline = Date.now() + 200_000;
+    let jobs = 0;
+    for (let ran = await runJobs(); ran > 0 && Date.now() < deadline; ran = await runJobs()) jobs += ran;
+    return json({ jobs });
+  });
+}
