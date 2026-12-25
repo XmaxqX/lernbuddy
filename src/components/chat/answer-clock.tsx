@@ -3,10 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-export function formatClock(totalSeconds: number): string {
-  const seconds = Math.max(0, Math.floor(totalSeconds));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
+import { formatClock } from "@/lib/format-clock";
 
 /** Exam drill: how long the student has been thinking about the current question. */
 export function AnswerClock({ since }: { since: number }) {

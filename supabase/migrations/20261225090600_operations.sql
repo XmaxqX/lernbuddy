@@ -96,7 +96,19 @@ create table public.usage_events (
 );
 create index usage_events_created on public.usage_events (created_at desc);
 create index usage_events_ref on public.usage_events (ref_id);
+-- One row per call, corrected once the provider reports the real cost.
+create unique index usage_events_one_per_call on public.usage_events (ref_id) where kind = 'voice';
 alter table public.usage_events enable row level security;
+
+create function public.usage_save_call(
+  p_user_id uuid, p_session_id uuid, p_provider text, p_seconds integer, p_cost_usd numeric
+) returns void
+language sql security invoker set search_path = '' as $$
+  insert into public.usage_events (user_id, kind, provider, ref_id, voice_seconds, est_cost_usd)
+  values (p_user_id, 'voice', p_provider, p_session_id, p_seconds, p_cost_usd)
+  on conflict (ref_id) where kind = 'voice' do update
+  set voice_seconds = excluded.voice_seconds, est_cost_usd = excluded.est_cost_usd;
+$$;
 
 create function public.usage_report(p_since timestamptz)
 returns table (kind text, provider text, model text, events bigint, input_tokens bigint, output_tokens bigint, voice_seconds bigint, est_cost_usd numeric)

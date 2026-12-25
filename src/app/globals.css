@@ -84,6 +84,7 @@
   --correct-soft: #e6f4ec;
   --grid: #e1e9f4;
   --margin-line: #eeb0aa;
+  --margin-line-firm: #df7d76;
   --margin-w: 3.75rem;
   --radius: 0.625rem;
 }
@@ -139,6 +140,16 @@
       var(--margin-line) calc(var(--margin-w) - 1px),
       var(--margin-line) var(--margin-w),
       transparent var(--margin-w)
+    );
+  }
+  /* Between squares the margin needs a firmer line. */
+  .paper-grid .sheet {
+    background-image: linear-gradient(
+      to right,
+      transparent calc(var(--margin-w) - 0.5px),
+      var(--margin-line-firm) calc(var(--margin-w) - 0.5px),
+      var(--margin-line-firm) calc(var(--margin-w) + 1px),
+      transparent calc(var(--margin-w) + 1px)
     );
   }
   .sheet-row {

@@ -35,8 +35,10 @@ const reserve = (seconds = 0, request: string = crypto.randomUUID(), limit = 360
   ]);
 const beat = (id: string, seconds: number, connected = true) =>
   one<VoiceSession>("select * from voice_heartbeat($1, $2, $3, $4)", [id, student, connected, at(seconds)]);
-const reconnect = (id: string, seconds: number) =>
-  one<VoiceSession>("select * from voice_prepare_reconnect($1, $2, $3)", [id, student, at(seconds)]);
+const reconnect = (id: string, seconds: number, providerSeconds: number | null = null) =>
+  one<VoiceSession>("select * from voice_prepare_reconnect($1, $2, $3, $4)", [id, student, at(seconds), providerSeconds]);
+const attach = (id: string, conversation: string) =>
+  one<VoiceSession>("select * from voice_attach_conversation($1, $2, $3)", [id, student, conversation]);
 const end = (id: string, seconds: number, reason = "student_ended", providerSeconds: number | null = null) =>
   one<VoiceSession>("select * from voice_end_session($1, $2, $3, $4, $5)", [id, student, reason, providerSeconds, at(seconds)]);
 const due = async (seconds: number) =>
@@ -275,6 +277,46 @@ describe("losing the connection", () => {
     expect(await end(session.id, 2 * MINUTE, "student_ended")).toMatchObject({ credit_state: "refunded" });
   });
 
+  it("lets only the newest connection report", async () => {
+    await grant(1);
+    const session = await reserve();
+    const say = (conversation: string, seconds: number, connected = true) =>
+      one<VoiceSession>("select * from voice_heartbeat($1, $2, $3, $4, $5)", [session.id, student, connected, at(seconds), conversation]);
+    await attach(session.id, "conv_1");
+    await say("conv_1", 0);
+    // The student continues on another device.
+    await reconnect(session.id, 30);
+    await attach(session.id, "conv_2");
+    expect((await say("conv_2", 33)).status).toBe("active");
+    // The old tab closes a moment later and must not pause the new connection.
+    await expect(say("conv_1", 40, false)).rejects.toThrow("superseded");
+    expect((await say("conv_2", 48)).status).toBe("active");
+  });
+
+  it("believes the provider if a browser under-reports", async () => {
+    await grant(1);
+    const session = await reserve();
+    await attach(session.id, "conv_1");
+    await beat(session.id, 0);
+    await beat(session.id, 15, false); // "gone", but the call went on for 50 minutes
+    const resumed = await reconnect(session.id, 9 * MINUTE, 50 * MINUTE);
+    expect(Number(resumed.connected_seconds)).toBe(50 * MINUTE);
+    await attach(session.id, "conv_2");
+    await beat(session.id, 9 * MINUTE + 5);
+    await beat(session.id, 9 * MINUTE + 20, false);
+    await expect(reconnect(session.id, 10 * MINUTE, 60 * MINUTE + 200)).rejects.toThrow("time_used_up");
+  });
+
+  it("doesn't charge the seconds a provider needs to notice a drop", async () => {
+    await grant(1);
+    const session = await reserve();
+    await attach(session.id, "conv_1");
+    await talk(session.id, 0, 5 * MINUTE);
+    await beat(session.id, 5 * MINUTE, false);
+    const resumed = await reconnect(session.id, 6 * MINUTE, 5 * MINUTE + 30);
+    expect(Number(resumed.connected_seconds)).toBeCloseTo(5 * MINUTE, 1);
+  });
+
   it("counts call time even if heartbeats got lost on the way", async () => {
     await grant(1);
     const session = await reserve();
@@ -296,6 +338,34 @@ describe("losing the connection", () => {
       await beat(session.id, clock);
     }
     await expect(reconnect(session.id, 3 * 60 * MINUTE + 1)).rejects.toThrow("grace_expired");
+  });
+});
+
+describe("what the provider bills", () => {
+  const report = (conversation: string, seconds: number, cost: number | null) =>
+    one<VoiceSession>("select * from voice_record_provider_call($1, $2, $3)", [conversation, seconds, cost]);
+
+  it("adds up over all connections of a call, each counted once", async () => {
+    await grant(1);
+    const session = await reserve();
+    await attach(session.id, "conv_a");
+    await attach(session.id, "conv_b");
+    await report("conv_a", 600, 0.9);
+    await report("conv_a", 600, 0.9); // delivered twice
+    expect((await report("conv_b", 120, 0.2)).provider_seconds).toBe(720);
+    await expect(report("conv_unknown", 5, null)).rejects.toThrow("not_found");
+  });
+
+  it("keeps one cost row per call", async () => {
+    const session = crypto.randomUUID();
+    const save = (seconds: number, cost: number) =>
+      one("select usage_save_call($1, $2, 'mock', $3, $4)", [student, session, seconds, cost]);
+    await save(600, 0.8);
+    await save(620, 0.95);
+    const rows = await t.asServer(() =>
+      t.db.query<{ voice_seconds: number; est_cost_usd: string }>("select voice_seconds, est_cost_usd from usage_events where ref_id = $1", [session]),
+    );
+    expect(rows.rows).toEqual([{ voice_seconds: 620, est_cost_usd: "0.950000" }]);
   });
 });
 

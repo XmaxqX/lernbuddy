@@ -343,14 +343,14 @@ isOneToOne: false
                   ]
                 },"voice_sessions": {
                   Row: {
-                    "connected_seconds": number,"created_at": string,"credit_state": Database["public"]['Enums']["voice_credit_state"],"disconnected_at": string | null,"document_ids": (string)[],"end_reason": string | null,"ended_at": string | null,"id": string,"language": string,"last_heartbeat_at": string | null,"limit_seconds": number,"mode": Database["public"]['Enums']["learning_mode"],"provider": string,"provider_conversation_id": string | null,"provider_conversation_ids": (string)[],"provider_seconds": number | null,"reconnect_count": number,"request_id": string,"started_at": string | null,"status": Database["public"]['Enums']["voice_status"],"subject_id": string | null,"topic": string | null,"updated_at": string,"user_id": string
+                    "connected_seconds": number,"created_at": string,"credit_state": Database["public"]['Enums']["voice_credit_state"],"disconnected_at": string | null,"document_ids": (string)[],"end_reason": string | null,"ended_at": string | null,"id": string,"language": string,"last_heartbeat_at": string | null,"limit_seconds": number,"mode": Database["public"]['Enums']["learning_mode"],"provider": string,"provider_calls": NonNullable<Json>,"provider_conversation_id": string | null,"provider_conversation_ids": (string)[],"provider_seconds": number | null,"reconnect_count": number,"request_id": string,"started_at": string | null,"status": Database["public"]['Enums']["voice_status"],"subject_id": string | null,"topic": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider": string,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id": string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
+                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider": string,"provider_calls"?: NonNullable<Json>,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id": string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider"?: string,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider"?: string,"provider_calls"?: NonNullable<Json>,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -442,6 +442,9 @@ isOneToOne: false
               "est_cost_usd": number,"events": number,"input_tokens": number,"kind": string,"model": string,"output_tokens": number,"provider": string,"voice_seconds": number
             }[]
                            },
+"usage_save_call":
+{ Args: { "p_cost_usd": number,"p_provider": string,"p_seconds": number,"p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "voice_attach_conversation":
 { Args: { "p_conversation_id": string,"p_session_id": string,"p_user_id": string }; Returns: {
               "connected_seconds": number,
@@ -457,6 +460,7 @@ isOneToOne: false
 "limit_seconds": number,
 "mode": Database["public"]['Enums']["learning_mode"],
 "provider": string,
+"provider_calls": NonNullable<Json>,
 "provider_conversation_id": string | null,
 "provider_conversation_ids": (string)[],
 "provider_seconds": number | null,
@@ -490,6 +494,7 @@ isOneToOne: false
 "limit_seconds": number,
 "mode": Database["public"]['Enums']["learning_mode"],
 "provider": string,
+"provider_calls": NonNullable<Json>,
 "provider_conversation_id": string | null,
 "provider_conversation_ids": (string)[],
 "provider_seconds": number | null,
@@ -509,7 +514,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "voice_heartbeat":
-{ Args: { "p_connected": boolean,"p_now"?: string,"p_session_id": string,"p_user_id": string }; Returns: {
+{ Args: { "p_connected": boolean,"p_conversation_id"?: string,"p_now"?: string,"p_session_id": string,"p_user_id": string }; Returns: {
               "connected_seconds": number,
 "created_at": string,
 "credit_state": Database["public"]['Enums']["voice_credit_state"],
@@ -523,6 +528,7 @@ isOneToOne: false
 "limit_seconds": number,
 "mode": Database["public"]['Enums']["learning_mode"],
 "provider": string,
+"provider_calls": NonNullable<Json>,
 "provider_conversation_id": string | null,
 "provider_conversation_ids": (string)[],
 "provider_seconds": number | null,
@@ -542,7 +548,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "voice_prepare_reconnect":
-{ Args: { "p_now"?: string,"p_session_id": string,"p_user_id": string }; Returns: {
+{ Args: { "p_now"?: string,"p_provider_seconds"?: number,"p_session_id": string,"p_user_id": string }; Returns: {
               "connected_seconds": number,
 "created_at": string,
 "credit_state": Database["public"]['Enums']["voice_credit_state"],
@@ -556,6 +562,41 @@ isOneToOne: false
 "limit_seconds": number,
 "mode": Database["public"]['Enums']["learning_mode"],
 "provider": string,
+"provider_calls": NonNullable<Json>,
+"provider_conversation_id": string | null,
+"provider_conversation_ids": (string)[],
+"provider_seconds": number | null,
+"reconnect_count": number,
+"request_id": string,
+"started_at": string | null,
+"status": Database["public"]['Enums']["voice_status"],
+"subject_id": string | null,
+"topic": string | null,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "voice_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"voice_record_provider_call":
+{ Args: { "p_conversation_id": string,"p_cost_usd"?: number,"p_seconds": number }; Returns: {
+              "connected_seconds": number,
+"created_at": string,
+"credit_state": Database["public"]['Enums']["voice_credit_state"],
+"disconnected_at": string | null,
+"document_ids": (string)[],
+"end_reason": string | null,
+"ended_at": string | null,
+"id": string,
+"language": string,
+"last_heartbeat_at": string | null,
+"limit_seconds": number,
+"mode": Database["public"]['Enums']["learning_mode"],
+"provider": string,
+"provider_calls": NonNullable<Json>,
 "provider_conversation_id": string | null,
 "provider_conversation_ids": (string)[],
 "provider_seconds": number | null,
@@ -589,6 +630,7 @@ isOneToOne: false
 "limit_seconds": number,
 "mode": Database["public"]['Enums']["learning_mode"],
 "provider": string,
+"provider_calls": NonNullable<Json>,
 "provider_conversation_id": string | null,
 "provider_conversation_ids": (string)[],
 "provider_seconds": number | null,

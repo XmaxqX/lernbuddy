@@ -36,7 +36,9 @@ create table public.voice_sessions (
   provider text not null,
   provider_conversation_id text,
   provider_conversation_ids text[] not null default '{}',
-  -- What the provider says it billed, for cost tracking and as a cross-check.
+  -- What the provider reports per conversation: {"conv_1": {"seconds": 812, "cost_usd": 1.2}}.
+  -- For cost tracking and as a cross-check; provider_seconds is the sum.
+  provider_calls jsonb not null default '{}'::jsonb,
   provider_seconds integer,
   reconnect_count integer not null default 0,
   created_at timestamptz not null default now(),
@@ -342,7 +344,9 @@ create function public.voice_heartbeat(
   p_session_id uuid,
   p_user_id uuid,
   p_connected boolean,
-  p_now timestamptz default now()
+  p_now timestamptz default now(),
+  -- Which connection is reporting. After a reconnect the old one has no say.
+  p_conversation_id text default null
 ) returns public.voice_sessions
 language plpgsql security invoker set search_path = '' as $$
 declare
@@ -357,6 +361,9 @@ begin
   -- Closed: nothing is counted any more. The caller sees the status and hangs up.
   if s.status not in ('reserved', 'active', 'paused') then
     return s;
+  end if;
+  if p_conversation_id is distinct from s.provider_conversation_id and p_conversation_id is not null then
+    raise exception 'superseded' using errcode = 'P0001';
   end if;
 
   if s.status = 'paused' and p_now > s.disconnected_at + rules.grace_window then
@@ -402,10 +409,13 @@ end;
 $$;
 
 -- Checks that a dropped call may continue, before a new connection is minted.
+-- `p_provider_seconds`: how long the earlier connections lasted according to the
+-- provider. If that is clearly more than the heartbeats said, it wins.
 create function public.voice_prepare_reconnect(
   p_session_id uuid,
   p_user_id uuid,
-  p_now timestamptz default now()
+  p_now timestamptz default now(),
+  p_provider_seconds integer default null
 ) returns public.voice_sessions
 language plpgsql security invoker set search_path = '' as $$
 declare
@@ -440,6 +450,10 @@ begin
   if s.started_at is not null and p_now > s.started_at + rules.max_age then
     raise exception 'grace_expired' using errcode = 'P0001';
   end if;
+  -- One minute of tolerance per connection: the provider notices a drop later than we do.
+  if p_provider_seconds > s.connected_seconds + 60 * greatest(cardinality(s.provider_conversation_ids), 1) then
+    s.connected_seconds := p_provider_seconds;
+  end if;
   if s.connected_seconds >= s.limit_seconds then
     raise exception 'time_used_up' using errcode = 'P0001';
   end if;
@@ -449,6 +463,33 @@ begin
       connected_seconds = s.connected_seconds,
       disconnected_at = s.disconnected_at,
       reconnect_count = reconnect_count + 1
+  where id = s.id
+  returning * into s;
+  return s;
+end;
+$$;
+
+-- Length and cost of one finished conversation, from the provider's webhook or
+-- API. The same report twice changes nothing.
+create function public.voice_record_provider_call(
+  p_conversation_id text,
+  p_seconds integer,
+  p_cost_usd numeric default null
+) returns public.voice_sessions
+language plpgsql security invoker set search_path = '' as $$
+declare
+  s public.voice_sessions;
+begin
+  update public.voice_sessions
+  set provider_calls = provider_calls
+    || jsonb_build_object(p_conversation_id, jsonb_build_object('seconds', p_seconds, 'cost_usd', p_cost_usd))
+  where provider_conversation_ids @> array[p_conversation_id]
+  returning * into s;
+  if not found then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  update public.voice_sessions
+  set provider_seconds = (select sum((value ->> 'seconds')::integer) from jsonb_each(s.provider_calls))
   where id = s.id
   returning * into s;
   return s;

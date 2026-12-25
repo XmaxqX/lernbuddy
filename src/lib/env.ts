@@ -22,8 +22,13 @@ const schema = z.object({
   ELEVENLABS_API_KEY: optional,
   ELEVENLABS_AGENT_ID: optional,
   ELEVENLABS_WEBHOOK_SECRET: optional,
+  ELEVENLABS_BASE_URL: z.preprocess(
+    (v) => v || undefined,
+    z.url().default("https://api.elevenlabs.io").transform((url) => url.replace(/\/$/, "")),
+  ),
   ELEVENLABS_MONITORING: flag,
   VOICE_TOOL_SECRET: optional,
+  VOICE_SESSION_SECONDS: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(60).max(3600).default(3600)),
 
   CRON_SECRET: optional,
   ADMIN_EMAILS: optional,
