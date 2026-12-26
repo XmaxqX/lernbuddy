@@ -3,6 +3,7 @@ import { removeForgottenUploads } from "@/lib/documents/forgotten";
 import { serverEnv } from "@/lib/env";
 import { runJobs } from "@/lib/jobs/queue";
 import { noteForgottenSessions } from "@/lib/notes/sessions";
+import { forgetOldHits } from "@/lib/rate-limit";
 import { sameSecret } from "@/lib/secrets";
 import { sweepCalls } from "@/lib/voice/session";
 
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     const calls = await sweepCalls();
     const sessions = await noteForgottenSessions();
     const files = await removeForgottenUploads();
+    await forgetOldHits();
     const deadline = Date.now() + 200_000;
     let jobs = 0;
     for (let ran = await runJobs(); ran > 0 && Date.now() < deadline; ran = await runJobs()) jobs += ran;

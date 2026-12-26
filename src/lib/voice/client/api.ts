@@ -9,6 +9,7 @@ export type CallErrorCode =
   | "callOver"
   | "superseded"
   | "stillConnected"
+  | "tooFast"
   | "voiceUnavailable"
   | "notFound"
   | "unauthorized"

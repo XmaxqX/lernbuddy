@@ -1,12 +1,14 @@
 import { requireApiUser, respond } from "@/lib/api";
 import { exportAccount } from "@/lib/account/export";
+import { limitRate } from "@/lib/rate-limit";
 
 export const maxDuration = 300;
 
 /** Everything we know about the signed-in student, as a ZIP file. */
-export async function GET() {
+export async function GET(request: Request) {
   return respond(async () => {
     const user = await requireApiUser();
+    await limitRate("export", user.id, request);
     return new Response(exportAccount(user.id, user.email), {
       headers: {
         "Content-Type": "application/zip",

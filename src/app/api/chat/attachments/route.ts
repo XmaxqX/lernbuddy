@@ -4,6 +4,7 @@ import { ApiError, json, readJson, requireApiUser, respond } from "@/lib/api";
 import { normalizeImage } from "@/lib/documents/image";
 import { sniffKind } from "@/lib/documents/sniff";
 import { DocumentError } from "@/lib/documents/types";
+import { limitRate } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
@@ -16,6 +17,7 @@ export async function POST(request: Request) {
     const user = await requireApiUser();
     const { path, name } = await readJson(request, input);
     if (!path.startsWith(`${user.id}/chat/`) || path.includes("..")) throw new ApiError("invalid", 400);
+    await limitRate("photo", user.id, request);
 
     const bucket = (await createClient()).storage.from("uploads");
     const { data: original, error } = await bucket.download(path);

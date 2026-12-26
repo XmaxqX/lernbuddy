@@ -43,6 +43,15 @@ const schema = z.object({
   VOICE_TOOL_SECRET: optional,
   VOICE_SESSION_SECONDS: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(60).max(3600).default(3600)),
 
+  STRIPE_SECRET_KEY: optional,
+  STRIPE_WEBHOOK_SECRET: optional,
+  STRIPE_AUTOMATIC_TAX: flag,
+
+  TURNSTILE_SECRET_KEY: optional,
+
+  SMTP_URL: optional,
+  MAIL_FROM: optional,
+
   CRON_SECRET: optional,
   ADMIN_EMAILS: optional,
   CREDITS_STUB_PURCHASES: flag,

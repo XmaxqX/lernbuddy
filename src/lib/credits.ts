@@ -6,8 +6,6 @@ import { log } from "./log";
 import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
-export const CREDIT_PACKS = [1, 5, 10] as const;
-
 /** The signed-in student's balance. Cached per request. */
 export const getBalance = cache(async (userId: string): Promise<number> => {
   const supabase = await createClient();
@@ -16,11 +14,18 @@ export const getBalance = cache(async (userId: string): Promise<number> => {
   return data;
 });
 
+/** Any student's balance, for the server's own bookkeeping. */
+export async function getBalanceOf(userId: string): Promise<number> {
+  const { data, error } = await createAdminClient().rpc("credit_balance", { p_user_id: userId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 interface AddCredits {
   userId: string;
   amount: number;
   reason: "purchase" | "grant";
-  /** The same key never books twice. For Stripe later: the checkout session id. */
+  /** The same key never books twice. For purchases, it is the id of Stripe's event. */
   idempotencyKey: string;
   note?: string | null;
   createdBy?: string | null;

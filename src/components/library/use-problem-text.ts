@@ -13,6 +13,7 @@ const KNOWN = [
   "missing_file",
   "too_big",
   "limit",
+  "tooFast",
   "unauthorized",
   "upload",
 ] as const;

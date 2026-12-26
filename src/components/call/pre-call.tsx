@@ -104,7 +104,7 @@ export function PreCall({
       setProblem({
         kind: "server",
         text:
-          answer.error === "openCall" || answer.error === "voiceUnavailable"
+          answer.error === "openCall" || answer.error === "voiceUnavailable" || answer.error === "tooFast"
             ? t(`error_${answer.error}`)
             : answer.error === "noCredits"
               ? t("noCredits")

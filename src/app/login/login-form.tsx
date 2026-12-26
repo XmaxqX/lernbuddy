@@ -2,15 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/browser";
 
-type Problem = "errorInvalidEmail" | "errorSend" | "errorRate" | "errorCode" | "errorLink" | "errorGoogle";
+type Problem = "errorInvalidEmail" | "errorSend" | "errorRate" | "errorHuman" | "errorCode" | "errorLink" | "errorGoogle";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -28,6 +29,7 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const human = useRef<TurnstileHandle>(null);
   const [problem, setProblem] = useState<Problem | null>(
     initialError === "link" ? "errorLink" : initialError === "google" ? "errorGoogle" : null,
   );
@@ -39,11 +41,24 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
     callback.searchParams.set("next", next);
     const { error } = await createClient().auth.signInWithOtp({
       email: address,
-      options: { emailRedirectTo: callback.toString(), shouldCreateUser: true },
+      options: {
+        emailRedirectTo: callback.toString(),
+        shouldCreateUser: true,
+        // Supabase checks it, see "Attack protection" in its dashboard. So nobody can go around our page.
+        captchaToken: (await human.current?.take()) ?? undefined,
+      },
     });
     setBusy(false);
     if (error) {
-      setProblem(error.status === 429 ? "errorRate" : error.code === "email_address_invalid" ? "errorInvalidEmail" : "errorSend");
+      setProblem(
+        error.status === 429
+          ? "errorRate"
+          : error.code === "captcha_failed"
+            ? "errorHuman"
+            : error.code === "email_address_invalid"
+              ? "errorInvalidEmail"
+              : "errorSend",
+      );
       return false;
     }
     setSentTo(address);
@@ -121,6 +136,7 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
           />
         </div>
         {alert}
+        <Turnstile ref={human} action="login" />
         <Button type="submit" disabled={busy || code.replace(/\D/g, "").length < 6}>
           {busy ? t("verifying") : t("verify")}
         </Button>
@@ -176,6 +192,7 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
             aria-describedby={problem ? "login-problem" : undefined}
           />
         </div>
+        <Turnstile ref={human} action="login" />
         <Button type="submit" disabled={busy}>
           {busy ? t("sending") : t("send")}
         </Button>

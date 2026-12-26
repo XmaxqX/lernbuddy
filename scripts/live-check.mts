@@ -1,18 +1,26 @@
 /**
  * Tries out your real keys with the app's own code, before students do.
- * Costs a few cents. Reads .env.local.
+ * Costs a few cents. Reads .env.local, or the file you name.
  *
- *   npm run check:live              everything that is configured
- *   npm run check:live -- ai        chat models and search
- *   npm run check:live -- voice     a one-minute test call with Gemini Live
+ *   npm run check:live                        everything that is configured
+ *   npm run check:live -- --env=.env.live     the same with the settings for your website
+ *   npm run check:live -- ai voice            only some parts: database, ai, voice, payments, bots, mail
  */
-import { existsSync } from "node:fs";
+import "./env-file.mts";
 
 import { generateText, streamText } from "ai";
 
 import { embedTexts } from "../src/lib/ai/embeddings";
 import { listRoutes } from "../src/lib/ai/free-router";
+import { checkoutParams } from "../src/lib/billing/checkout";
+import { billingEnabled, stripe } from "../src/lib/billing/stripe";
+import { STRIPE_EVENTS } from "../src/lib/billing/webhook";
+import { CREDIT_PACKS } from "../src/lib/credit-packs";
 import { serverEnv } from "../src/lib/env";
+import { mailEnabled, sendMail } from "../src/lib/mail";
+import { publicEnv } from "../src/lib/public-env";
+import { createAdminClient } from "../src/lib/supabase/admin";
+import { turnstileEnabled, VERIFY_URL } from "../src/lib/turnstile";
 import { GeminiLine, type LineSocket } from "../src/lib/voice/client/gemini-live/line";
 import type { Player } from "../src/lib/voice/client/gemini-live/audio";
 import { INPUT_RATE, OUTPUT_RATE } from "../src/lib/voice/client/gemini-live/protocol";
@@ -23,8 +31,7 @@ import type { VoiceBriefing } from "../src/lib/voice/provider";
 import type { CloseReason } from "../src/lib/voice/client/transport";
 import type { VoiceUsage } from "../src/lib/voice/types";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-const wanted = process.argv.slice(2);
+const wanted = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 const env = serverEnv();
 let problems = 0;
 
@@ -41,6 +48,25 @@ async function section(name: string, title: string, run: () => Promise<void>) {
   console.log(`\n${title}`);
   await run().catch((error: unknown) => bad("stopped", error));
 }
+
+const online = publicEnv.appUrl.startsWith("https://");
+
+await section("database", "Database and sign-in", async () => {
+  const admin = createAdminClient();
+  const { count, error } = await admin.from("profiles").select("id", { count: "exact", head: true });
+  if (error) return bad(`Supabase at ${publicEnv.supabaseUrl} doesn't answer. Do the URL and the secret key belong together, and did "supabase db push" run?`, error);
+  good(`Supabase answers, ${count ?? 0} accounts so far`);
+  const { error: outdated } = await admin.rpc("rate_limit_take", { p_keys: ["check:live"], p_limits: [1000], p_window_seconds: 1 });
+  if (outdated) bad('the database is missing the newest tables, run "npx supabase db push"', outdated);
+  else good("all migrations are in place");
+
+  const settings = (await (
+    await fetch(`${publicEnv.supabaseUrl}/auth/v1/settings`, { headers: { apikey: publicEnv.supabasePublishableKey } })
+  ).json()) as { mailer_autoconfirm?: boolean; external?: { google?: boolean } };
+  if (settings.mailer_autoconfirm === undefined) bad("the publishable key doesn't work");
+  else if (settings.mailer_autoconfirm) bad('"Confirm email" is off in Supabase. Switch it on, or nobody can be an admin');
+  else good(`"Confirm email" is on, sign-in with Google is ${settings.external?.google ? "on" : "off"}`);
+});
 
 await section("ai", "Chat, notes and search", async () => {
   if (env.AI_PROVIDER !== "free-router") skipped(`AI_PROVIDER is ${env.AI_PROVIDER}, so the free router isn't used`);
@@ -235,6 +261,80 @@ await section("voice", "A test call", async () => {
     `this test: ${used.audioInSeconds.toFixed(0)} s heard, ${used.audioOutSeconds.toFixed(0)} s spoken, $${(provider.costOf?.(used) ?? 0).toFixed(4)} in ${minutes.toFixed(1)} minutes. ` +
       "Longer calls cost more per minute, because Google bills what is still in memory with every turn. Compare /admin with your Google bill after the first real calls.",
   );
+});
+
+await section("payments", "Payments with Stripe", async () => {
+  if (!billingEnabled()) return skipped("STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET aren't both set, so nothing is for sale");
+  const live = /^[a-z]+_live_/.test(env.STRIPE_SECRET_KEY ?? "");
+  if (online && !live) bad("this is a test key: on your website people could get credits with a test card");
+  else good(live ? "this is a live key, so real money moves" : "this is a test key, no real money moves");
+  if (!mailEnabled()) bad("buyers have to get a confirmation by e-mail, but SMTP_URL and MAIL_FROM aren't set");
+  if (!publicEnv.operator || !publicEnv.operatorAddress || !publicEnv.contactEmail) {
+    bad("the shop needs a name, an address and an e-mail address: NEXT_PUBLIC_OPERATOR, NEXT_PUBLIC_OPERATOR_ADDRESS, NEXT_PUBLIC_CONTACT_EMAIL");
+  }
+
+  // The same page a student would get, closed again right away.
+  for (const pack of CREDIT_PACKS) {
+    const params = checkoutParams({
+      order: { id: "check-live", order_number: "LB-CHECK" },
+      pack,
+      user: { id: "check-live", email: null },
+      locale: "de",
+      title: "Lernbuddy, Test",
+      automaticTax: env.STRIPE_AUTOMATIC_TAX,
+    });
+    const checkout = await stripe().checkout.sessions.create({ ...params, metadata: {}, payment_intent_data: {} });
+    await stripe().checkout.sessions.expire(checkout.id);
+    good(`payment page for ${pack.credits}: ${((checkout.amount_total ?? 0) / 100).toFixed(2)} ${checkout.currency}, with ${checkout.payment_method_types.join(", ")}`);
+  }
+
+  const { data: portals } = await stripe().billingPortal.configurations.list({ is_default: true, limit: 1 });
+  if (portals.length > 0) good("the page with invoices (customer portal) is set up");
+  else bad(`the customer portal isn't set up. Open https://dashboard.stripe.com/${live ? "" : "test/"}settings/billing/portal and save it once`);
+
+  if (!online) return skipped('webhook: on your own computer, run "stripe listen --forward-to localhost:3000/api/stripe/webhook"');
+  const address = `${publicEnv.appUrl}/api/stripe/webhook`;
+  const { data: endpoints } = await stripe().webhookEndpoints.list({ limit: 100 });
+  const endpoint = endpoints.find(({ url, status }) => url === address && status === "enabled");
+  if (!endpoint) return bad(`Stripe doesn't know ${address}. Nobody would get their credits`);
+  const missing = STRIPE_EVENTS.filter((event) => !endpoint.enabled_events.includes(event) && !endpoint.enabled_events.includes("*"));
+  if (missing.length > 0) bad(`the webhook doesn't send: ${missing.join(", ")}`);
+  else good("the webhook sends everything we need");
+});
+
+await section("bots", "Protection against bots", async () => {
+  if (!turnstileEnabled()) return (online ? bad : skipped)("NEXT_PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY aren't both set");
+  const response = await fetch(VERIFY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ secret: env.TURNSTILE_SECRET_KEY, response: "not-a-token" }),
+  });
+  const codes = ((await response.json()) as { "error-codes"?: string[] })["error-codes"] ?? [];
+  if (codes.includes("invalid-input-secret")) return bad("Cloudflare doesn't know TURNSTILE_SECRET_KEY");
+  if (/^[123]x0{10}/.test(`${env.TURNSTILE_SECRET_KEY}`)) (online ? bad : good)("these are Cloudflare's test keys, they let everybody through");
+  else good("Cloudflare knows the secret key");
+
+  // Asks for a sign-in code without the check. Nobody has this address, so no e-mail goes out.
+  const attempt = await fetch(`${publicEnv.supabaseUrl}/auth/v1/otp`, {
+    method: "POST",
+    headers: { apikey: publicEnv.supabasePublishableKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: `check-${Date.now()}@example.com`, create_user: false }),
+  });
+  const { error_code: code } = (await attempt.json()) as { error_code?: string };
+  if (code === "captcha_failed") good("Supabase asks for the check at sign-in");
+  else (online ? bad : skipped)("Supabase sends sign-in codes without the check. Switch it on under Authentication, Attack Protection, with the same secret key");
+});
+
+await section("mail", "E-mails", async () => {
+  if (!mailEnabled()) return skipped("SMTP_URL and MAIL_FROM aren't both set, so no confirmations go out");
+  if (!publicEnv.contactEmail) return bad("NEXT_PUBLIC_CONTACT_EMAIL isn't set, so there is nobody to write to");
+  const sent = await sendMail({
+    to: publicEnv.contactEmail,
+    subject: "Lernbuddy: Testmail",
+    text: "Das ist ein Test. Kommt diese E-Mail im Posteingang an und nicht im Spam, dann bekommen auch Käuferinnen und Käufer ihre Bestätigung.",
+  });
+  if (sent) good(`sent a test to ${publicEnv.contactEmail}. Look whether it arrives, and not as spam`);
+  else bad("the mail server refused, see the message above");
 });
 
 console.log(problems === 0 ? "\nAll good.\n" : `\n${problems} problem${problems === 1 ? "" : "s"}, see above.\n`);

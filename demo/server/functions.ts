@@ -55,6 +55,9 @@ function endSession(session: Row, reason: string, providerSeconds: number | null
 }
 
 export const functions: Record<string, (args: Args) => unknown> = {
+  // Visitors may try everything as often as they like.
+  rate_limit_take: () => 0,
+
   credit_balance: ({ p_user_id }) => balance(p_user_id),
 
   credits_add({ p_user_id, p_amount, p_reason, p_idempotency_key, p_note, p_created_by }) {

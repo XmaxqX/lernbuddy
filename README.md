@@ -43,7 +43,7 @@ Sign-in e-mails land in the local inbox at <http://127.0.0.1:54324>. Answers and
 | Calls | `VOICE_PROVIDER=gemini-live` | the same `GEMINI_API_KEY`, and `VOICE_TOOL_SECRET` (`openssl rand -hex 32`) |
 | Calls with ElevenLabs instead | `VOICE_PROVIDER=elevenlabs` | `ELEVENLABS_API_KEY`, see [below](#calls-with-elevenlabs) |
 
-**`npm run check:live` tries all of it out** with the app's own code and says what works: every chat model, search, and a one-minute test call with microphone, tools and a dropped connection. It costs a few cents.
+**`npm run check:live` tries all of it out** with the app's own code and says what works: database, every chat model, search, a one-minute test call with microphone, tools and a dropped connection, payments, bot protection and e-mail. It costs a few cents. With `-- --env=.env.live` it checks the settings for your website instead of `.env.local`.
 
 Models and list prices are in `src/lib/ai/models.ts`. Changing the embedding provider later means uploading all documents again, because vectors of two models can't be compared.
 
@@ -95,6 +95,30 @@ npm run voice:setup -- --url https://<name>.trycloudflare.com
 
 Without a tunnel calls still work, just without these tools. Run the script again after changing `src/lib/voice/agent.ts`, and with your real address after deploying. `--dry-run` only shows what it would send.
 
+## Payments
+
+Packs and prices are in `src/lib/credit-packs.ts`: 1 credit for €4.99, 5 for €19.99, 10 for €34.99. They are final prices, with VAT inside if you charge any.
+
+1. The student picks a pack and asks for the credits right away (needed because of the 14-day right to withdraw). The server writes the order into `purchases` and opens Stripe's payment page.
+2. Stripe's signed message to `/api/stripe/webhook` adds the credits with `addCredits()`, reason `purchase` and the event id as key. A message that comes twice counts once. The browser is never asked whether somebody paid.
+3. The student gets a confirmation by e-mail, with the withdrawal instructions the law asks for. Invoices are in Stripe's customer portal, linked on the credits page.
+4. A refund in the Stripe dashboard takes the credits back that were bought with it, as far as they are still there. For part of the money, part of the credits.
+
+To try it out, take the test keys from the [Stripe dashboard](https://dashboard.stripe.com/test/apikeys), run `stripe listen --forward-to localhost:3000/api/stripe/webhook`, copy the `whsec_…` it prints, and pay with card 4242 4242 4242 4242. Without Stripe keys nothing is for sale, and admins can still grant credits in `/admin`.
+
+## Protection against abuse
+
+| | per student | per internet connection |
+| --- | --- | --- |
+| Chat | 15 messages a minute, 300 a day | 150 a minute |
+| Material | 5 files in 10 minutes, 50 a day | 50 in 10 minutes |
+| Calls | 3 starts in 10 minutes | 30 in 10 minutes |
+
+- A connection may do ten times as much as one student, because a whole class shares the address of its school. Addresses are only kept as a keyed hash and for an hour at most. The numbers are in `src/lib/rate-limit.ts`, the daily ones are settings.
+- **[Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile)** checks for bots at sign-in (Supabase verifies that itself, see the setting *Attack Protection* there) and once more with the first message of a new account.
+- **Uploads** are recognised by their content, not by their name: a web page called `notes.pdf` is refused before anything reads it.
+- **Security headers** are in `next.config.ts`. The Content Security Policy is made in `src/proxy.ts` for every page, because each one gets its own nonce.
+
 ## The demo website
 
 `demo/` runs the pages, server actions and API routes of `src/` in the browser: the database is a few arrays, and `demo/vite.config.ts` lists what replaces the server. Nothing in `src/` knows about it.
@@ -145,7 +169,6 @@ I'm not a lawyer; these are the points to settle with one.
 - **Under-18s.** Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) rule out apps directed at or likely to be used by minors. ElevenLabs' [use policy](https://elevenlabs.io/use-policy) does the same unless they approve it in writing. That covers most school students. The realistic way there: `AI_PROVIDER=anthropic` ([allows it with safeguards](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors)) and `EMBEDDING_PROVIDER=mistral` (13+, parental consent) for chat, written approval from ElevenLabs for calls, a consent step for parents, and only then a lower `NEXT_PUBLIC_MIN_AGE`.
 - **GDPR.** Sign data processing agreements with Supabase, your host, the AI providers, ElevenLabs and your mail provider. Fill in `NEXT_PUBLIC_OPERATOR` and `NEXT_PUBLIC_CONTACT_EMAIL`, and have the privacy page checked. Austria and Germany also require an imprint, which isn't part of the app.
 - **EU AI Act.** The Commission's [examples](https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training) treat apps for informal learning without certificates as not high-risk. A school that used the scores for grades or admission would change that.
-- **Payments** aren't built. "Buy credits" is a stub, admins grant credits in `/admin`. The ledger is ready for Stripe Checkout: call `addCredits()` with the reason `purchase` and the Stripe event id as `idempotencyKey` from a webhook.
 
 ## What it costs
 
@@ -158,7 +181,7 @@ I'm not a lawyer; these are the points to settle with one.
 
 Estimated from list prices of 26 December 2026. `/admin` shows the last 30 days by model, how long students and tutor spoke, and what a call really cost on average: counted from the tokens Google reports, or the amount ElevenLabs sends afterwards.
 
-Limits against abuse: 300 messages and 50 files per student and day (`CHAT_DAILY_LIMIT`, `UPLOAD_DAILY_LIMIT`), 500 pages per document, 60 scanned pages per document.
+A document can have up to 500 pages, 60 of them scanned.
 
 ## How credits and calls work
 

@@ -29,6 +29,7 @@ export const call = defineMessages({
     mic_missing: "Es ist kein Mikrofon angeschlossen. Schließ eins an oder nimm dein Handy.",
     mic_unavailable: "Das Mikrofon ist gerade nicht erreichbar. Vielleicht benutzt es eine andere App.",
     error_voiceUnavailable: "Gerade kommt kein Anruf zustande. Dein Credit ist nicht verbraucht. Versuch es in ein paar Minuten nochmal.",
+    error_tooFast: "Du hast in den letzten 10 Minuten schon dreimal angerufen. Warte kurz und versuch es dann nochmal.",
     error_openCall: "Du hast noch ein offenes Gespräch. Mach dort weiter oder beende es zuerst.",
 
     openTitle: "Dein Gespräch wartet",
@@ -107,6 +108,7 @@ export const call = defineMessages({
     mic_missing: "There's no microphone connected. Plug one in or use your phone.",
     mic_unavailable: "The microphone can't be reached right now. Another app may be using it.",
     error_voiceUnavailable: "Calls aren't getting through right now. Your credit hasn't been used. Try again in a few minutes.",
+    error_tooFast: "You have already called three times in the last 10 minutes. Wait a little, then try again.",
     error_openCall: "You still have an open call. Continue there or end it first.",
 
     openTitle: "Your call is waiting",

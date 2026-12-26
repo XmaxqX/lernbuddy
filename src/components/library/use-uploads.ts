@@ -29,7 +29,7 @@ export function useUploads(onRegistered: (documentId: string) => void) {
     async (files: Iterable<File>, subjectId: string | null = null) => {
       const queue = [...files].map((file) => ({ id: crypto.randomUUID(), file, name: friendlyName(file, locale) }));
       setUploads((list) => [...queue.map(({ id, name }) => ({ id, name, percent: 0, error: null })), ...list]);
-      for (const { id, file, name } of queue) {
+      for (const [index, { id, file, name }] of queue.entries()) {
         try {
           const [path, text] = await Promise.all([
             uploadToStorage(file, { folder: "documents", onProgress: (percent) => patch(id, { percent }) }),
@@ -42,7 +42,11 @@ export function useUploads(onRegistered: (documentId: string) => void) {
           });
           const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
           if (!response.ok || !body.id) {
-            patch(id, { error: body.error ?? "upload" });
+            const error = body.error ?? "upload";
+            // Too many for now: then the others don't have to be sent at all.
+            const refused = error === "tooFast" || error === "limit" ? queue.slice(index) : [queue[index]];
+            for (const item of refused) patch(item.id, { error });
+            if (refused.length > 1) return;
             continue;
           }
           dismiss(id);

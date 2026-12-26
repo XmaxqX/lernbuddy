@@ -8,7 +8,10 @@ import { getThread } from "@/lib/chat/store";
 import type { ChatEvent } from "@/lib/chat/types";
 import { serverEnv } from "@/lib/env";
 import { log } from "@/lib/log";
+import { clientAddress, limitRate } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { isHuman, turnstileEnabled } from "@/lib/turnstile";
 import { LEARNING_MODES } from "@/lib/tutor/modes";
 
 export const maxDuration = 180;
@@ -21,6 +24,8 @@ const input = z.object({
   attachments: z.array(z.object({ path: z.string().max(300), name: z.string().max(200) })).max(4).default([]),
   mode: z.enum(LEARNING_MODES),
   answerSeconds: z.number().int().min(0).max(36_000).nullable().default(null),
+  /** Only asked for before the first message of a new account. */
+  humanToken: z.string().max(4000).nullable().default(null),
 });
 
 /** Saves the student's message and streams the tutor's answer, one JSON event per line. */
@@ -31,6 +36,12 @@ export async function POST(request: Request) {
     if (!body.text && body.attachments.length === 0) throw new ApiError("invalid", 400);
     if (body.attachments.some(({ path }) => !path.startsWith(`${user.id}/chat/`) || path.includes(".."))) {
       throw new ApiError("invalid", 400);
+    }
+    await limitRate("chat", user.id, request);
+    if (turnstileEnabled() && !user.checkedHuman) {
+      if (!body.humanToken || !(await isHuman(body.humanToken, clientAddress(request.headers)))) throw new ApiError("human", 403);
+      const { error } = await createAdminClient().from("profiles").update({ human_checked_at: new Date().toISOString() }).eq("id", user.id);
+      if (error) throw new Error(error.message);
     }
 
     const [supabase, thread] = await Promise.all([createClient(), getThread(body.threadId)]);

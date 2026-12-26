@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "chat_messages": {
+            "billing_customers": {
+                  Row: {
+                    "created_at": string,"stripe_customer_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"stripe_customer_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"stripe_customer_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"chat_messages": {
                   Row: {
                     "attachments": NonNullable<Json>,"citations": NonNullable<Json>,"content": string,"created_at": string,"id": string,"mode": Database["public"]['Enums']["learning_mode"],"role": string,"thread_id": string,"user_id": string
                   }
@@ -187,14 +201,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "coach_snooze": NonNullable<Json>,"consent_at": string | null,"created_at": string,"display_name": string | null,"id": string,"knowledge_summary": string,"learning_goal": string | null,"onboarded_at": string | null,"preferred_mode": Database["public"]['Enums']["learning_mode"],"school_level": string | null,"timezone": string,"tutor_language": string,"ui_language": string,"updated_at": string
+                    "coach_snooze": NonNullable<Json>,"consent_at": string | null,"created_at": string,"display_name": string | null,"human_checked_at": string | null,"id": string,"knowledge_summary": string,"learning_goal": string | null,"onboarded_at": string | null,"preferred_mode": Database["public"]['Enums']["learning_mode"],"school_level": string | null,"timezone": string,"tutor_language": string,"ui_language": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"id": string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
+                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"human_checked_at"?: string | null,"id": string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"id"?: string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
+                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"human_checked_at"?: string | null,"id"?: string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"purchases": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"credits": number,"currency": string,"early_start_at": string,"id": string,"order_number": string,"paid_at": string | null,"refunded_credits": number,"status": string,"stripe_payment_intent_id": string | null,"stripe_session_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"credits": number,"currency"?: string,"early_start_at"?: string,"id"?: string,"order_number"?: string,"paid_at"?: string | null,"refunded_credits"?: number,"status"?: string,"stripe_payment_intent_id"?: string | null,"stripe_session_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"credits"?: number,"currency"?: string,"early_start_at"?: string,"id"?: string,"order_number"?: string,"paid_at"?: string | null,"refunded_credits"?: number,"status"?: string,"stripe_payment_intent_id"?: string | null,"stripe_session_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -218,6 +246,20 @@ isOneToOne: false
       referencedRelation: "chat_threads"
       referencedColumns: ["id","user_id"]
     }
+                  ]
+                },"rate_limit_hits": {
+                  Row: {
+                    "at": string,"key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"key": string
+                  }
+                  Update: {
+                    "at"?: string,"key"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"session_summaries": {
                   Row: {
@@ -445,6 +487,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rate_limit_take":
+{ Args: { "p_keys": (string)[],"p_limits": (number)[],"p_now"?: string,"p_window_seconds": number }; Returns: number
+                           },
 "review_flashcard":
 { Args: { "p_flashcard_id": string,"p_knew_it": boolean }; Returns: {
               "answer": string,

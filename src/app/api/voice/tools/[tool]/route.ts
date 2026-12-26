@@ -1,6 +1,7 @@
 import { json, requireApiUser, respond } from "@/lib/api";
 import { serverEnv } from "@/lib/env";
 import { log } from "@/lib/log";
+import { limitRate } from "@/lib/rate-limit";
 import { sameSecret } from "@/lib/secrets";
 import { TOOL_SECRET_HEADER, TOOL_SESSION_HEADER } from "@/lib/voice/agent";
 import { readSessionToken } from "@/lib/voice/session-token";
@@ -24,6 +25,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/voic
       return json({ error: "unauthorized" }, { status: 401 });
     }
     const student = secret === null ? await requireApiUser() : null;
+    if (student) await limitRate("tool", student.id, request);
     const sessionId = readSessionToken(request.headers.get(TOOL_SESSION_HEADER));
     if (!sessionId) {
       log.warn("voice.tool_rejected", { tool, reason: "session" });
