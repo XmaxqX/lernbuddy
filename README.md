@@ -40,7 +40,10 @@ Sign-in e-mails land in the local inbox at <http://127.0.0.1:54324>. Answers and
 | the same with Gemini | `AI_PROVIDER=gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey), with billing on: in the EU, Google requires the paid tier for apps |
 | the same with Claude | `AI_PROVIDER=anthropic` | `ANTHROPIC_API_KEY` from the [Claude Console](https://platform.claude.com) |
 | Search in uploaded material | `EMBEDDING_PROVIDER=gemini` or `mistral` | `GEMINI_API_KEY`, or `MISTRAL_API_KEY` from [Mistral](https://console.mistral.ai) |
-| Calls | `VOICE_PROVIDER=elevenlabs` | `ELEVENLABS_API_KEY`, see below |
+| Calls | `VOICE_PROVIDER=gemini-live` | the same `GEMINI_API_KEY`, and `VOICE_TOOL_SECRET` (`openssl rand -hex 32`) |
+| Calls with ElevenLabs instead | `VOICE_PROVIDER=elevenlabs` | `ELEVENLABS_API_KEY`, see [below](#calls-with-elevenlabs) |
+
+**`npm run check:live` tries all of it out** with the app's own code and says what works: every chat model, search, and a one-minute test call with microphone, tools and a dropped connection. It costs a few cents.
 
 Models and list prices are in `src/lib/ai/models.ts`. Changing the embedding provider later means uploading all documents again, because vectors of two models can't be compared.
 
@@ -64,7 +67,17 @@ Switch on **Zero Data Retention** in Groq's [data controls](https://console.groq
 2. Pages without text (scans) and photos go through text recognition on the server ([Tesseract](https://github.com/naptha/tesseract.js), German and English), also at no cost.
 3. What it can't read well, such as handwriting, formulas and dark photos, goes to a model that can see: Groq, then the others in the order above. After three tries the background job goes on later, from the page where it stopped.
 
-### The voice agent
+### Calls with Gemini Live
+
+The browser talks to Google directly (`gemini-live-1`), with a token our server mints for this one call. Prompt, tools, voice and model are locked into the token, so the API key and the instructions never reach the browser.
+
+- **Tools** (`search_materials`, `read_notes`, `save_plan`, `switch_mode`): the browser passes the tutor's request on to `/api/voice/tools/…`, which checks the student's sign-in and a token signed with `VOICE_TOOL_SECRET`.
+- **The time limit** is the lifetime of the token, because Google offers no way to hang up from a server. The first token lasts 5½ minutes, the next one until the end of the call. That way nobody can talk for an hour, claim that the call never connected and get the credit back.
+- **Dropped connections**: Google remembers the conversation for an hour. Short gaps close by themselves, longer ones stop the clock.
+- **Silence** isn't sent. The microphone pauses after 1.5 seconds without speech.
+- **Memory**: Google bills every turn with everything it still remembers, so the window is kept small (`GEMINI_LIVE_CONTEXT_TOKENS`). Every four minutes the tutor gets the recent conversation in writing, which costs next to nothing.
+
+### Calls with ElevenLabs
 
 A script creates and updates the ElevenLabs agent: prompt, the four tools, turn-taking, privacy settings, the 65-minute limit and the post-call webhook. There is nothing to click together in their dashboard.
 
@@ -138,11 +151,12 @@ I'm not a lawyer; these are the points to settle with one.
 
 | | about |
 | --- | --- |
-| A 60-minute call | $5 plus the language model (ElevenLabs: $0.08 a minute, silence over 10 seconds almost free) |
-| An answer in the chat | 1 cent with Gemini 3.8 Flash, less than a tenth of that with Claude Haiku 5.5 |
+| A 60-minute call with Gemini Live | **$1 to $4, measure it before you set prices.** The sound alone is $0.94 at Google's list prices. But [every turn is billed with everything still in memory](https://aistudio.google.com/docs/live-api/best-practices), and others have measured $3.59 for an hour. |
+| A 60-minute call with ElevenLabs | $5 plus the language model ($0.08 a minute, silence over 10 seconds almost free) |
+| An answer in the chat | nothing on the free plans, $0.001 on Groq's developer plan, $0.002 with the paid fallback |
 | Notes after a session, a scanned page | well under 1 cent |
 
-Estimated from list prices of 25 December 2026. `/admin` shows the last 30 days by model and what a call costs on average. For calls it uses the amount ElevenLabs reports afterwards.
+Estimated from list prices of 26 December 2026. `/admin` shows the last 30 days by model, how long students and tutor spoke, and what a call really cost on average: counted from the tokens Google reports, or the amount ElevenLabs sends afterwards.
 
 Limits against abuse: 300 messages and 50 files per student and day (`CHAT_DAILY_LIMIT`, `UPLOAD_DAILY_LIMIT`), 500 pages per document, 60 scanned pages per document.
 
@@ -153,8 +167,8 @@ The database decides, not the browser (`supabase/migrations/*_credits_and_voice.
 - `credit_ledger` is append-only, even for the server. The balance is the sum. Unique constraints per call and reason make retries and double clicks harmless.
 - A call reserves a credit, and uses it at a normal end. It comes back if the call never connected, or broke off in the first 3 minutes because of the connection or the provider. Hanging up early uses it, after a confirmation.
 - Browsers report every 15 seconds. Only connected time counts. After a drop the clock stands still for up to 10 minutes; reconnecting continues the same call, with what was said so far.
-- At 5 minutes the tutor gives a notice, at 2 it wraps up, at 60:00 it says goodbye. The server refuses anything after that, and the provider cuts each connection at 65 minutes.
-- Before a refund the server asks ElevenLabs how long the call really was.
+- At 5 minutes the tutor gives a notice, at 2 it wraps up, at 60:00 it says goodbye. The server refuses anything after that, and so does the voice provider a moment later (Gemini: the token has run out; ElevenLabs: 65-minute limit).
+- Before a refund the server asks ElevenLabs how long the call really was. Google can't be asked, so tokens are short as long as a refund is possible, and all pauses of a call together may take 30 minutes at most.
 
 ## Decisions
 
@@ -186,7 +200,7 @@ Where the spec left room or contradicted itself:
 | `src/app` | pages, API routes, server actions |
 | `src/components` | screens, by feature |
 | `src/lib/tutor` | system prompt, modes, retrieval, citations |
-| `src/lib/voice` | `VoiceProvider` interface, ElevenLabs and demo provider, call life cycle. A new provider needs one file here and one in `src/components/call/transports` |
+| `src/lib/voice` | `VoiceProvider` interface, Gemini Live, ElevenLabs and demo provider, call life cycle. A new provider needs one file here and one in `src/components/call/transports` |
 | `src/lib/documents` | parsing, OCR, chunking |
 | `src/lib/notes`, `src/lib/coach` | notes job, mastery, plan suggestions, next step |
 | `src/i18n/messages` | all texts, German next to English |

@@ -17,6 +17,20 @@ export const turnsSchema = z
   .max(500)
   .default([]);
 
+const count = z.number().min(0).max(1e9);
+
+/** What the browser reports when it talks to the voice provider directly. */
+export const reportSchema = {
+  resumeHandle: z.string().min(1).max(4000).optional(),
+  usage: z
+    .object({
+      audioInSeconds: count,
+      audioOutSeconds: count,
+      tokens: z.object({ textIn: count, textInCached: count, audioIn: count, audioInCached: count, textOut: count, audioOut: count }),
+    })
+    .optional(),
+};
+
 /** The signed-in student and the call from the address. */
 export async function requireCall(params: Promise<{ id: string }>): Promise<{ userId: string; sessionId: string }> {
   const [user, { id }] = await Promise.all([requireApiUser(), params]);

@@ -367,6 +367,30 @@ describe("what the provider bills", () => {
     );
     expect(rows.rows).toEqual([{ voice_seconds: 620, est_cost_usd: "0.950000" }]);
   });
+
+  it("takes the browser's report about its own call only, and never as call time", async () => {
+    await grant(1);
+    const session = await reserve();
+    await attach(session.id, "gemini_a");
+    await beat(session.id, 0);
+    const tell = (user: string, conversation: string, handle: string | null, usage: object | null) =>
+      one("select voice_report_connection($1, $2, $3, $4, $5)", [session.id, user, conversation, handle, usage]);
+    const state = () => one<{ resume_handle: string | null; usage: object; connected_seconds: string }>("select * from voice_sessions where id = $1", [session.id]);
+
+    await tell(student, "gemini_a", "memory-1", { audio_in: 5, audio_out: 9, cost_usd: 0.01 });
+    await tell(student, "gemini_a", null, { audio_in: 60, audio_out: 90, cost_usd: 0.1 });
+    await tell(await t.createStudent(), "gemini_a", "stolen", { audio_in: 0, audio_out: 0, cost_usd: 0 });
+    await tell(student, "gemini_unknown", "made-up", { audio_in: 0, audio_out: 0, cost_usd: 0 });
+    expect(await state()).toMatchObject({ resume_handle: "memory-1", usage: { gemini_a: { audio_in: 60, audio_out: 90, cost_usd: 0.1 } } });
+    expect(Number((await state()).connected_seconds)).toBe(0);
+
+    await attach(session.id, "gemini_b");
+    await tell(student, "gemini_a", "too-late", { audio_in: 61, audio_out: 90, cost_usd: 0.11 });
+    await tell(student, "gemini_b", "memory-2", { audio_in: 1, audio_out: 2, cost_usd: 0.02 });
+    expect(await state()).toMatchObject({ resume_handle: "memory-2", usage: { gemini_a: { cost_usd: 0.11 }, gemini_b: { cost_usd: 0.02 } } });
+
+    await expect(t.asStudent(student, () => t.db.query("select voice_report_connection($1, $2, 'gemini_b', 'x', null)", [session.id, student]))).rejects.toThrow(/permission denied/);
+  });
 });
 
 describe("the 60-minute limit", () => {

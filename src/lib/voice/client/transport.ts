@@ -1,3 +1,5 @@
+import type { RenewedAccess, VoiceUsage } from "../types";
+
 /** The line to the tutor while a call is connected, whoever provides the voice. */
 export interface VoiceTransport {
   /** Gives the tutor background information. It doesn't answer. */
@@ -21,9 +23,14 @@ export interface TransportEvents {
   onClosed(reason: CloseReason): void;
   /** Never got through. */
   onFailed(): void;
+  /** A new turn. An empty text keeps the student's place until the words arrive. */
   onTurn(role: "student" | "tutor", text: string): void;
-  /** The student interrupted: only `spoken` was really said. */
-  onCorrection(spoken: string): void;
+  /** The whole text of the last turn of this role: it got longer, or only a part of it was really said. */
+  onCorrection(text: string, role?: "student" | "tutor"): void;
   onSpeaking(tutorSpeaking: boolean): void;
   onTool(name: string): void;
+  /** For providers the browser talks to directly. Goes to the server with the next heartbeat. */
+  onReport(report: { resumeHandle?: string; usage?: VoiceUsage }): void;
+  /** Asks our server for the next token. Null if that didn't work this time. */
+  renew(): Promise<RenewedAccess | null>;
 }

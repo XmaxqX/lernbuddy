@@ -184,12 +184,12 @@ interface ToolContext {
 }
 
 function tutorTools({ userId, supabase, threadId, mode, emit }: ToolContext): ToolSet {
-  const update_study_plan = tool({
+  const save_plan = tool({
     description: "Saves what the student says about their next topic, an exam or test, or when they want to study next.",
     inputSchema: planningUpdateSchema,
     execute: async (input) => (await savePlanningUpdate(userId, input, "student")).message,
   });
-  if (!GRADED_MODES.includes(mode)) return { update_study_plan };
+  if (!GRADED_MODES.includes(mode)) return { save_plan };
 
   const record_answer = tool({
     description: "Records whether the student's answer to your last question was right. Call it once per graded answer.",
@@ -212,5 +212,5 @@ function tutorTools({ userId, supabase, threadId, mode, emit }: ToolContext): To
       return `Recorded. ${score.correct} of ${score.total} correct so far.`;
     },
   });
-  return { update_study_plan, record_answer };
+  return { save_plan, record_answer };
 }

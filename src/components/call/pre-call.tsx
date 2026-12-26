@@ -86,7 +86,7 @@ export function PreCall({
       }
       // The same id until there is an answer: a repeated request never costs a second credit.
       requestId.current ??= crypto.randomUUID();
-      const answer = await post<{ state: CallState; connection: VoiceConnection }>("/api/voice/start", {
+      const answer = await post<{ state: CallState; connection: VoiceConnection }>("/api/voice/session", {
         requestId: requestId.current,
         mode,
         language,

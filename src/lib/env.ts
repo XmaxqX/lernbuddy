@@ -29,7 +29,9 @@ const schema = z.object({
   EMBEDDING_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["gemini", "mistral", "mock"]).default("gemini")),
   MISTRAL_API_KEY: optional,
 
-  VOICE_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["elevenlabs", "mock"]).default("elevenlabs")),
+  VOICE_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["gemini-live", "elevenlabs", "mock"]).default("gemini-live")),
+  GEMINI_LIVE_VOICE: z.preprocess((v) => v || undefined, z.string().trim().default("Kore")),
+  GEMINI_LIVE_CONTEXT_TOKENS: z.preprocess((v) => v || undefined, z.coerce.number().int().min(8_000).max(100_000).default(16_000)),
   ELEVENLABS_API_KEY: optional,
   ELEVENLABS_AGENT_ID: optional,
   ELEVENLABS_WEBHOOK_SECRET: optional,

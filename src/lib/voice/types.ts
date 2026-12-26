@@ -1,7 +1,10 @@
 import type { LearningMode } from "../tutor/modes";
 
 export type VoiceStatus = "reserved" | "active" | "paused" | "ended" | "expired" | "failed";
-export type VoiceProviderId = "elevenlabs" | "mock";
+export type VoiceProviderId = "gemini-live" | "elevenlabs" | "mock";
+
+/** Below this, a technical problem gives the credit back. The same number is in voice_rules() in the database. */
+export const REFUND_BELOW_SECONDS = 3 * 60;
 
 /** Why a call is over. The database decides from this whether the credit comes back. */
 export const END_REASONS = [
@@ -46,6 +49,22 @@ export interface VoiceConnection {
   variables: Record<string, string | number | boolean>;
   /** The first number for the turns of this connection. */
   firstSeq: number;
+  /** The token runs out before the call does. After this many seconds, ask the server for the next one. */
+  renewAfterSeconds?: number;
+  /** Continues the provider's side of an interrupted conversation. */
+  resumeHandle?: string;
+  /** Proves to our own tools which call they are for, when the browser passes the tutor's requests on. */
+  toolToken?: string;
+}
+
+/** The next token for the same conversation. */
+export type RenewedAccess = Pick<VoiceConnection, "token" | "renewAfterSeconds">;
+
+/** What one conversation used so far, counted by the browser. Only for the cost overview. */
+export interface VoiceUsage {
+  audioInSeconds: number;
+  audioOutSeconds: number;
+  tokens: Record<"textIn" | "textInCached" | "audioIn" | "audioInCached" | "textOut" | "audioOut", number>;
 }
 
 export function isOpen(status: VoiceStatus): boolean {

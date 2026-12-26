@@ -67,6 +67,8 @@ const DEFAULTS: Record<string, () => Row> = {
   voice_sessions: () => ({
     id: uuid(),
     provider: "mock",
+    resume_handle: null,
+    usage: {},
     status: "reserved",
     credit_state: "reserved",
     mode: "socratic",
@@ -146,7 +148,7 @@ const DEFAULTS: Record<string, () => Row> = {
     created_at: now(),
     updated_at: now(),
   }),
-  usage_events: () => ({ id: (serial += 1), model: null, ref_id: null, input_tokens: 0, output_tokens: 0, voice_seconds: 0, est_cost_usd: 0, created_at: now() }),
+  usage_events: () => ({ id: (serial += 1), model: null, ref_id: null, input_tokens: 0, output_tokens: 0, voice_seconds: 0, audio_in_seconds: 0, audio_out_seconds: 0, est_cost_usd: 0, created_at: now() }),
   jobs: () => ({ id: (serial += 1), payload: {}, status: "queued", attempts: 0, max_attempts: 3, run_after: now(), created_at: now() }),
 };
 

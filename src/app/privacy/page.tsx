@@ -9,7 +9,7 @@ import { publicEnv } from "@/lib/public-env";
 
 const aiNames = { "free-router": "Groq, Cerebras, Cloudflare Workers AI", gemini: "Google (Gemini API)", anthropic: "Anthropic (Claude API)", mock: "–" } as const;
 const embeddingNames = { gemini: "Google (Gemini API)", mistral: "Mistral AI", mock: "–" } as const;
-const voiceNames = { elevenlabs: "ElevenLabs", mock: "–" } as const;
+const voiceNames = { "gemini-live": "Google (Gemini API)", elevenlabs: "ElevenLabs", mock: "–" } as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");

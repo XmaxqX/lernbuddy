@@ -17,6 +17,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts",
     "voice:setup": "tsx scripts/voice-setup.mts",
+    "check:live": "tsx --conditions=react-server scripts/live-check.mts",
     "demo:dev": "vite --config demo/vite.config.ts",
     "demo:build": "vite build --config demo/vite.config.ts",
     "check": "npm run typecheck && npm run lint && npm test"

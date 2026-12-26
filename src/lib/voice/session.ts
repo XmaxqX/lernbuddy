@@ -12,14 +12,30 @@ import { loadMaterialContext, loadStudentContext } from "../tutor/context";
 import type { LearningMode } from "../tutor/modes";
 import { isCue } from "./cues";
 import { greeting } from "./greeting";
-import { type ProviderCall, VOICE_PRICE_PER_MINUTE, type VoiceProvider, voiceProvider } from "./provider";
-import { type CallState, type CallTurn, type EndReason, isOpen, TURNS_PER_CONNECTION, type VoiceConnection, type VoiceProviderId } from "./types";
+import { type ProviderCall, VOICE_PRICE_PER_MINUTE, type VoiceBriefing, type VoiceProvider, voiceProvider } from "./provider";
+import {
+  type CallState,
+  type CallTurn,
+  type EndReason,
+  isOpen,
+  REFUND_BELOW_SECONDS,
+  type RenewedAccess,
+  TURNS_PER_CONNECTION,
+  type VoiceConnection,
+  type VoiceProviderId,
+  type VoiceUsage,
+} from "./types";
 
 export type VoiceSessionRow = Database["public"]["Tables"]["voice_sessions"]["Row"];
 
-/** The same numbers as in voice_rules() in the database, which has the last word. */
+/** The same number as in voice_rules() in the database, which has the last word. */
 const GRACE_SECONDS = 10 * 60;
-const REFUND_BELOW_SECONDS = 3 * 60;
+
+/**
+ * All pauses of a call together. Without a report from the provider we can't
+ * check whether the line was really silent in between, so it can't go on forever.
+ */
+const MAX_PAUSED_SECONDS = 30 * 60;
 
 /** More open connections than this for one call means somebody shares it. */
 const MAX_LIVE_CONNECTIONS = 2;
@@ -133,6 +149,11 @@ export async function reconnectCall(userId: string, sessionId: string, turns: Ca
   await saveTurns(userId, sessionId, turns);
   if (!isOpen(before.status)) throw new ApiError("callOver", 410);
   const provider = voiceProvider(before.provider);
+  if (!provider.reportsCalls && pausedSeconds(before) > MAX_PAUSED_SECONDS) {
+    log.warn("voice.paused_too_long", { userId, sessionId, reconnects: before.reconnect_count });
+    await endCall(userId, sessionId, "grace_expired");
+    throw new ApiError("callOver", 410);
+  }
 
   const earlier = await askProvider(before);
   if (earlier.filter((call) => call.live).length >= MAX_LIVE_CONNECTIONS) {
@@ -162,7 +183,12 @@ export async function reconnectCall(userId: string, sessionId: string, turns: Ca
   }
 }
 
-async function openConnection(provider: VoiceProvider, session: VoiceSessionRow, resumed: boolean): Promise<VoiceConnection> {
+function pausedSeconds({ started_at, connected_seconds }: VoiceSessionRow): number {
+  return started_at ? (Date.now() - Date.parse(started_at)) / 1000 - Number(connected_seconds) : 0;
+}
+
+/** Everything the tutor should know when it picks up, or picks up again. */
+async function briefingFor(session: VoiceSessionRow, resumed: boolean): Promise<VoiceBriefing & { language: "de" | "en" }> {
   const language = session.language === "en" ? "en" : "de";
   const [student, material, earlier] = await Promise.all([
     loadStudentContext(session.user_id),
@@ -170,7 +196,7 @@ async function openConnection(provider: VoiceProvider, session: VoiceSessionRow,
     resumed ? transcriptSoFar(session.id) : "",
   ]);
   const onlyDocument = material.documents.length === 1 ? material.documents[0] : null;
-  const minted = await provider.connect({
+  return {
     sessionId: session.id,
     greeting: greeting({
       language,
@@ -187,27 +213,56 @@ async function openConnection(provider: VoiceProvider, session: VoiceSessionRow,
     material,
     earlier,
     remainingSeconds: session.limit_seconds - Number(session.connected_seconds),
-  });
+    connectedSeconds: Number(session.connected_seconds),
+    resumeHandle: resumed ? session.resume_handle : null,
+  };
+}
 
-  const { data: attached, error } = await createAdminClient().rpc("voice_attach_conversation", {
+async function openConnection(provider: VoiceProvider, session: VoiceSessionRow, resumed: boolean): Promise<VoiceConnection> {
+  const briefing = await briefingFor(session, resumed);
+  const minted = await provider.connect(briefing);
+
+  const admin = createAdminClient();
+  const { data: attached, error } = await admin.rpc("voice_attach_conversation", {
     p_session_id: session.id,
     p_user_id: session.user_id,
     p_conversation_id: minted.conversationId,
   });
   if (error) throw toApiError(error);
+  if (session.resume_handle) {
+    // Good for one try. If the provider has forgotten the conversation, the next one starts from our transcript.
+    await admin.from("voice_sessions").update({ resume_handle: null }).eq("id", session.id);
+  }
   return {
     ...minted,
     provider: provider.id,
-    language,
+    language: briefing.language,
     firstSeq: attached.provider_conversation_ids.indexOf(minted.conversationId) * TURNS_PER_CONNECTION,
   };
+}
+
+/** The next token for a call that goes on. Asking for it counts as a heartbeat, so nobody gets one while the clock stands still. */
+export async function renewConnection(userId: string, sessionId: string, conversationId: string): Promise<RenewedAccess> {
+  await beatCall(userId, sessionId, { event: "beat", conversationId, turns: [] });
+  const session = await loadSession(sessionId, userId);
+  const provider = voiceProvider(session.provider);
+  if (session.status !== "active" || !provider.renew) throw new ApiError("callOver", 410);
+  const access = await provider.renew(await briefingFor(session, true));
+  log.info("voice.renewed", { userId, sessionId, connectedSeconds: Math.round(Number(session.connected_seconds)) });
+  return access;
 }
 
 // ---------------------------------------------------------------------------
 // During the call
 // ---------------------------------------------------------------------------
 
-export interface Beat {
+/** What only the browser knows when it talks to the provider directly. */
+export interface ConnectionReport {
+  resumeHandle?: string;
+  usage?: VoiceUsage;
+}
+
+export interface Beat extends ConnectionReport {
   /** open = just connected, beat = still connected, close = connection gone. */
   event: "open" | "beat" | "close";
   conversationId: string;
@@ -215,8 +270,8 @@ export interface Beat {
 }
 
 /** Counts connected time and keeps the transcript. The answer tells the browser how much time is left. */
-export async function beatCall(userId: string, sessionId: string, { event, conversationId, turns }: Beat): Promise<CallState> {
-  await saveTurns(userId, sessionId, turns);
+export async function beatCall(userId: string, sessionId: string, { event, conversationId, turns, ...report }: Beat): Promise<CallState> {
+  await Promise.all([saveTurns(userId, sessionId, turns), saveReport(userId, sessionId, conversationId, report)]);
   const { data: session, error } = await createAdminClient().rpc("voice_heartbeat", {
     p_session_id: sessionId,
     p_user_id: userId,
@@ -230,6 +285,22 @@ export async function beatCall(userId: string, sessionId: string, { event, conve
   else if (event === "open") log.info("voice.connected", fields);
   else if (event === "close") log.info("voice.interrupted", fields);
   return toCallState(session);
+}
+
+async function saveReport(userId: string, sessionId: string, conversationId: string, { resumeHandle, usage }: ConnectionReport): Promise<void> {
+  if (!resumeHandle && !usage) return;
+  const cost = usage ? configuredProvider(serverEnv().VOICE_PROVIDER)?.costOf?.(usage) : undefined;
+  const { error } = await createAdminClient().rpc("voice_report_connection", {
+    p_session_id: sessionId,
+    p_user_id: userId,
+    p_conversation_id: conversationId,
+    p_resume_handle: resumeHandle,
+    p_usage:
+      usage && cost !== undefined
+        ? { audio_in: Math.round(usage.audioInSeconds), audio_out: Math.round(usage.audioOutSeconds), cost_usd: Math.round(cost * 1e6) / 1e6 }
+        : undefined,
+  });
+  if (error) log.warn("voice.report_failed", { sessionId, error: new Error(error.message) });
 }
 
 export async function setCallMode(userId: string, sessionId: string, mode: LearningMode): Promise<void> {
@@ -285,11 +356,19 @@ async function transcriptSoFar(sessionId: string): Promise<string> {
 // ---------------------------------------------------------------------------
 
 /** Closes a call and settles its credit. Safe to call twice. */
-export async function endCall(userId: string, sessionId: string, reason: EndReason, turns: CallTurn[] = []): Promise<CallState> {
+export async function endCall(
+  userId: string,
+  sessionId: string,
+  reason: EndReason,
+  turns: CallTurn[] = [],
+  report?: ConnectionReport & { conversationId: string },
+): Promise<CallState> {
   await saveTurns(userId, sessionId, turns);
+  if (report) await saveReport(userId, sessionId, report.conversationId, report);
   const session = await loadSession(sessionId, userId);
   if (!isOpen(session.status)) {
-    // The heartbeat closed it at the limit. Now the goodbye is in the transcript too.
+    // The heartbeat closed it at the limit. Now the goodbye is in the transcript and in the costs, too.
+    await saveUsage(session);
     await requestNotes(session);
     return toCallState(session);
   }
@@ -452,9 +531,10 @@ async function completeTranscript(session: VoiceSessionRow, conversationId: stri
   );
 }
 
-/** The provider's own numbers as far as they are known, our estimate for the rest. */
+/** The real numbers as far as they are known, our estimate for the rest. */
 async function saveUsage(session: VoiceSessionRow): Promise<void> {
   const seconds = Math.round(Math.max(Number(session.connected_seconds), session.provider_seconds ?? 0));
+  const measured = Object.values((session.usage ?? {}) as Record<string, { audio_in: number; audio_out: number; cost_usd: number }>);
   const reported = Object.values(
     (session.provider_calls ?? {}) as Record<string, { seconds: number; cost_usd: number | null }>,
   ).filter((call) => call.cost_usd !== null);
@@ -465,8 +545,11 @@ async function saveUsage(session: VoiceSessionRow): Promise<void> {
     p_provider: session.provider,
     p_seconds: seconds,
     p_cost_usd:
-      sum(reported.map((call) => call.cost_usd ?? 0)) +
-      (unreported / 60) * VOICE_PRICE_PER_MINUTE[session.provider as VoiceProviderId],
+      measured.length > 0
+        ? sum(measured.map((call) => call.cost_usd))
+        : sum(reported.map((call) => call.cost_usd ?? 0)) + (unreported / 60) * VOICE_PRICE_PER_MINUTE[session.provider as VoiceProviderId],
+    p_audio_in_seconds: sum(measured.map((call) => call.audio_in)),
+    p_audio_out_seconds: sum(measured.map((call) => call.audio_out)),
   });
   if (error) log.warn("usage.record_failed", { kind: "voice", error: new Error(error.message) });
 }

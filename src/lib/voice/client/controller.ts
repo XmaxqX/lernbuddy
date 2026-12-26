@@ -1,7 +1,7 @@
 import type { LearningMode } from "../../tutor/modes";
 import { cues, isCue, modeCue } from "../cues";
 import { type CallState, type CallTurn, type EndReason, isOpen, type VoiceConnection } from "../types";
-import type { CallApi } from "./api";
+import type { CallApi, ConnectionReport } from "./api";
 import type { CloseReason, TransportEvents, VoiceTransport } from "./transport";
 
 export type CallPhase =
@@ -77,6 +77,8 @@ export class CallController {
   private resume: { seconds: number; at: number } | null = null;
   private nextSeq = 0;
   private readonly unsent = new Map<number, CallTurn>();
+  /** The latest report of a connection. */
+  private report: (ConnectionReport & { conversationId: string }) | null = null;
   private lastBeat = 0;
   private connectingSince = 0;
   /** This call has been connected at least once. */
@@ -131,7 +133,7 @@ export class CallController {
     this.timer = null;
     const { connection, phase } = this.snapshot;
     if (this.transport && connection && (phase === "live" || phase === "goodbye")) {
-      this.api.leave({ event: "close", conversationId: connection.conversationId, turns: [...this.unsent.values()] });
+      this.api.leave({ ...this.reportOf(connection), event: "close", conversationId: connection.conversationId, turns: [...this.unsent.values()] });
     }
     this.transport = null;
   };
@@ -151,6 +153,14 @@ export class CallController {
       onCorrection: current(this.correct),
       onSpeaking: current(this.speaking),
       onTool: current(this.tool),
+      onReport: current((report) => {
+        this.report = { ...report, conversationId: connection.conversationId };
+      }),
+      renew: async () => {
+        if (this.snapshot.connection !== connection) return null;
+        const answer = await this.api.renew(connection.conversationId);
+        return answer.ok ? { token: answer.token, renewAfterSeconds: answer.renewAfterSeconds } : null;
+      },
     };
   };
 
@@ -241,18 +251,19 @@ export class CallController {
   }
 
   private turn = (role: "student" | "tutor", text: string): void => {
-    if (!text.trim() || isCue(text)) return;
+    if (isCue(text) || (role === "tutor" && !text.trim())) return;
     const turn = { seq: this.nextSeq, role, text: text.trim() };
     this.nextSeq += 1;
-    this.unsent.set(turn.seq, turn);
+    // Without words yet, it only keeps its place in the order.
+    if (turn.text) this.unsent.set(turn.seq, turn);
     if (role === "tutor") this.lastTutorTurn = now();
     this.update({ turns: [...this.snapshot.turns, turn] });
   };
 
-  private correct = (spoken: string): void => {
-    const last = this.snapshot.turns.findLast((turn) => turn.role === "tutor");
+  private correct = (text: string, role: "student" | "tutor" = "tutor"): void => {
+    const last = this.snapshot.turns.findLast((turn) => turn.role === role);
     if (!last) return;
-    const turn = { ...last, text: spoken.trim() || "…" };
+    const turn = { ...last, text: text.trim() || "…" };
     this.unsent.set(turn.seq, turn);
     this.update({ turns: this.snapshot.turns.map((item) => (item.seq === turn.seq ? turn : item)) });
   };
@@ -265,7 +276,7 @@ export class CallController {
 
   private tool = (name: string): void => {
     if (name === "switch_mode") void this.beat("beat"); // the answer has the new mode
-    if (name === "update_study_plan") this.update({ plansSaved: this.snapshot.plansSaved + 1 });
+    if (name === "save_plan") this.update({ plansSaved: this.snapshot.plansSaved + 1 });
   };
 
   // --- clock ----------------------------------------------------------------
@@ -359,7 +370,7 @@ export class CallController {
     this.lastBeat = now();
     const sent = [...this.unsent.values()];
     const { modeVersion } = this;
-    const answer = await this.api.beat({ event, conversationId: connection.conversationId, turns: sent });
+    const answer = await this.api.beat({ ...this.reportOf(connection), event, conversationId: connection.conversationId, turns: sent });
     if (answer.ok) {
       this.markSent(sent);
       this.follow(answer.state, connection, modeVersion === this.modeVersion);
@@ -391,6 +402,12 @@ export class CallController {
     if (modeIsCurrent) this.update({ mode: state.mode });
   }
 
+  private reportOf({ conversationId }: VoiceConnection): ConnectionReport {
+    if (this.report?.conversationId !== conversationId) return {};
+    const { resumeHandle, usage } = this.report;
+    return { resumeHandle, usage };
+  }
+
   private markSent(sent: CallTurn[]): void {
     for (const turn of sent) if (this.unsent.get(turn.seq) === turn) this.unsent.delete(turn.seq);
   }
@@ -403,7 +420,7 @@ export class CallController {
     this.update({ phase: "ending", connection: null, tutorSpeaking: false });
     for (const wait of [0, 1500, 4000]) {
       if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-      const answer = await this.api.end(reason, [...this.unsent.values()]);
+      const answer = await this.api.end(reason, [...this.unsent.values()], this.report ?? undefined);
       // Any answer will do. Without one, the server closes the call by itself later.
       if (answer.ok || answer.error !== "network") break;
     }

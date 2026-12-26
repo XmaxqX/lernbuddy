@@ -1,5 +1,5 @@
 import type { LearningMode } from "../../tutor/modes";
-import type { CallState, CallTurn, EndReason, VoiceConnection } from "../types";
+import type { CallState, CallTurn, EndReason, RenewedAccess, VoiceConnection, VoiceUsage } from "../types";
 
 /** Codes from the server, plus "network" for requests that got no answer. */
 export type CallErrorCode =
@@ -17,7 +17,13 @@ export type CallErrorCode =
 
 export type Answer<T> = ({ ok: true } & T) | { ok: false; error: CallErrorCode };
 
-export interface BeatInput {
+/** What only the browser knows when it talks to the voice provider directly. */
+export interface ConnectionReport {
+  resumeHandle?: string;
+  usage?: VoiceUsage;
+}
+
+export interface BeatInput extends ConnectionReport {
   event: "open" | "beat" | "close";
   conversationId: string;
   turns: CallTurn[];
@@ -27,7 +33,8 @@ export interface BeatInput {
 export interface CallApi {
   beat(input: BeatInput): Promise<Answer<{ state: CallState }>>;
   reconnect(turns: CallTurn[]): Promise<Answer<{ state: CallState; connection: VoiceConnection }>>;
-  end(reason: EndReason, turns: CallTurn[]): Promise<Answer<{ state: CallState }>>;
+  renew(conversationId: string): Promise<Answer<RenewedAccess>>;
+  end(reason: EndReason, turns: CallTurn[], report?: ConnectionReport & { conversationId: string }): Promise<Answer<{ state: CallState }>>;
   setMode(mode: LearningMode): Promise<Answer<object>>;
   /** Last words while the page closes. Gets no answer. */
   leave(input: BeatInput): void;
@@ -54,7 +61,8 @@ export function createCallApi(sessionId: string): CallApi {
   return {
     beat: (input) => post(`${base}/beat`, input),
     reconnect: (turns) => post(`${base}/reconnect`, { turns }),
-    end: (reason, turns) => post(`${base}/end`, { reason, turns }),
+    renew: (conversationId) => post(`${base}/renew`, { conversationId }),
+    end: (reason, turns, report) => post(`${base}/end`, { reason, turns, ...report }),
     setMode: (mode) => post(`${base}/mode`, { mode }),
     leave: (input) => {
       navigator.sendBeacon(`${base}/beat`, new Blob([JSON.stringify(input)], { type: "application/json" }));

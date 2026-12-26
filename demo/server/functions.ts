@@ -179,11 +179,11 @@ export const functions: Record<string, (args: Args) => unknown> = {
       const key = [row.kind, row.provider, row.model].join();
       const group = groups.get(key) ?? {
         ...{ kind: row.kind, provider: row.provider, model: row.model },
-        ...{ events: 0, input_tokens: 0, output_tokens: 0, voice_seconds: 0, est_cost_usd: 0 },
+        ...{ events: 0, input_tokens: 0, output_tokens: 0, voice_seconds: 0, audio_in_seconds: 0, audio_out_seconds: 0, est_cost_usd: 0 },
       };
       groups.set(key, group);
       group.events = Number(group.events) + 1;
-      for (const sum of ["input_tokens", "output_tokens", "voice_seconds", "est_cost_usd"]) group[sum] = Number(group[sum]) + Number(row[sum]);
+      for (const sum of ["input_tokens", "output_tokens", "voice_seconds", "audio_in_seconds", "audio_out_seconds", "est_cost_usd"]) group[sum] = Number(group[sum]) + Number(row[sum]);
     }
     return [...groups.values()].sort((a, b) => Number(b.est_cost_usd) - Number(a.est_cost_usd));
   },

@@ -39,7 +39,7 @@ export function TurnList({ turns, className }: { turns: CallTurn[]; className?: 
   const t = useTranslations("call");
   return (
     <ol className={cn("flex flex-col gap-4 py-5", className)}>
-      {turns.map((turn) => (
+      {turns.filter((turn) => turn.text).map((turn) => (
         <li key={turn.seq} className="sheet-row">
           <span className={cn("pr-3 text-right text-sm leading-7", turn.role === "student" ? "text-primary" : "text-transparent select-none")}>
             {turn.role === "student" ? t("you") : <span className="sr-only">{t("tutor")}</span>}
