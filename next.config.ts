@@ -9,6 +9,12 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "microphone=(self), camera=(self), geolocation=()" },
 ];
 
+const textRecognition = [
+  "./node_modules/@tesseract.js-data/*/4.0.0_best_int/*",
+  "./node_modules/tesseract.js/src/**",
+  "./node_modules/tesseract.js-core/tesseract-core*lstm*",
+];
+
 const nextConfig: NextConfig = {
   // Every signed-in page depends on the student's cookies (session, language,
   // time zone), so there is no static shell to prerender. Classic dynamic
@@ -25,7 +31,15 @@ const nextConfig: NextConfig = {
     },
   },
   // Parsers that ship WASM or read files relative to their own folder.
-  serverExternalPackages: ["heic-convert", "libheif-js", "mammoth", "unpdf"],
+  serverExternalPackages: ["@napi-rs/canvas", "heic-convert", "libheif-js", "mammoth", "tesseract.js", "unpdf"],
+  // Files that are only opened while the app runs, so the build can't know about them.
+  outputFileTracingIncludes: {
+    // Documents: text recognition, and drawing the pages of a PDF.
+    "/api/documents/**": [...textRecognition, "./node_modules/@napi-rs/canvas*/**"],
+    "/api/cron/**": [...textRecognition, "./node_modules/@napi-rs/canvas*/**"],
+    // Chat: a photo is read here when no model that can see is available.
+    "/api/chat": textRecognition,
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

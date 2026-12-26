@@ -36,12 +36,33 @@ Sign-in e-mails land in the local inbox at <http://127.0.0.1:54324>. Answers and
 
 | What | Setting | Key |
 | --- | --- | --- |
-| Chat, notes, reading photos | `AI_PROVIDER=gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey), with billing on: in the EU, Google requires the paid tier for apps |
+| Chat, notes, reading photos, free of charge | `AI_PROVIDER=free-router` | `GROQ_API_KEY` from [Groq](https://console.groq.com/keys); more under [the free router](#the-free-router) |
+| the same with Gemini | `AI_PROVIDER=gemini` | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey), with billing on: in the EU, Google requires the paid tier for apps |
 | the same with Claude | `AI_PROVIDER=anthropic` | `ANTHROPIC_API_KEY` from the [Claude Console](https://platform.claude.com) |
 | Search in uploaded material | `EMBEDDING_PROVIDER=gemini` or `mistral` | `GEMINI_API_KEY`, or `MISTRAL_API_KEY` from [Mistral](https://console.mistral.ai) |
 | Calls | `VOICE_PROVIDER=elevenlabs` | `ELEVENLABS_API_KEY`, see below |
 
 Models and list prices are in `src/lib/ai/models.ts`. Changing the embedding provider later means uploading all documents again, because vectors of two models can't be compared.
+
+### The free router
+
+`src/lib/ai/free-router.ts` asks one provider after the other until one answers:
+
+1. **Groq**: `qwen/qwen3.8-27b` (also reads photos), then `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`
+2. **Cerebras** and **Cloudflare Workers AI**, if their keys are set
+3. **a paid model** (Gemini or Mistral), only with `PAID_FALLBACK_ENABLED=true` and only up to `PAID_FALLBACK_DAILY_USD` a day
+
+It moves on after a limit, a server error or 8 seconds without a first word, and leaves a provider alone for as long as that provider asks. `/admin` shows who answered how often and what it cost.
+
+**The free plans are small.** Their limits count for the whole app: Groq allows 100 requests per model and day ([limits](https://console.groq.com/docs/rate-limits)), Cloudflare's free allowance covers about 65 more, and Cerebras only has a trial credit. That is about 200 to 350 messages a day for all students together, with notes and photos counting, too. For more, set `GROQ_PLAN=developer` after upgrading (about $0.001 a message) or switch on the paid fallback.
+
+Switch on **Zero Data Retention** in Groq's [data controls](https://console.groq.com/settings/data-controls). Never add Gemini's free tier, OpenRouter's `:free` models, Mistral's free mode or Kilo Gateway to the router: they may train on what students write.
+
+### How documents are read
+
+1. Text in a PDF is taken out in the browser before the upload, at no cost.
+2. Pages without text (scans) and photos go through text recognition on the server ([Tesseract](https://github.com/naptha/tesseract.js), German and English), also at no cost.
+3. What it can't read well, such as handwriting, formulas and dark photos, goes to a model that can see: Groq, then the others in the order above. After three tries the background job goes on later, from the page where it stopped.
 
 ### The voice agent
 
@@ -123,7 +144,7 @@ I'm not a lawyer; these are the points to settle with one.
 
 Estimated from list prices of 25 December 2026. `/admin` shows the last 30 days by model and what a call costs on average. For calls it uses the amount ElevenLabs reports afterwards.
 
-Limits against abuse: 300 messages and 50 files per student and day (`CHAT_DAILY_LIMIT`, `UPLOAD_DAILY_LIMIT`), 500 pages per document, 60 pages read by a vision model per scan.
+Limits against abuse: 300 messages and 50 files per student and day (`CHAT_DAILY_LIMIT`, `UPLOAD_DAILY_LIMIT`), 500 pages per document, 60 scanned pages per document.
 
 ## How credits and calls work
 

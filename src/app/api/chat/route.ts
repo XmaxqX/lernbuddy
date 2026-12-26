@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 
+import { AiBusyError } from "@/lib/ai/free-router";
 import { ApiError, readJson, requireConsent, respond } from "@/lib/api";
 import { respondToThread } from "@/lib/chat/respond";
 import { getThread } from "@/lib/chat/store";
@@ -92,7 +93,7 @@ export async function POST(request: Request) {
         })
           .catch((error: unknown) => {
             log.error("chat.answer_failed", { userId: user.id, threadId: thread.id, error });
-            emit({ type: "error", code: "failed" });
+            emit({ type: "error", code: error instanceof AiBusyError ? "busy" : "failed" });
           })
           .finally(() => {
             if (!open) return;

@@ -41,6 +41,7 @@ const DEFAULTS: Record<string, () => Row> = {
     error_code: null,
     page_count: null,
     chunk_count: 0,
+    read_pages: {},
     topic: null,
     summary: null,
     subject_id: null,

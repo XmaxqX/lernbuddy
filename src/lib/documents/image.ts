@@ -5,13 +5,16 @@ import sharp from "sharp";
 import { sniffKind } from "./sniff";
 import { DocumentError } from "./types";
 
-const LONG_EDGE = 2048;
+/** What vision models get to see: enough for handwriting, and small enough for every provider. */
+export const FOR_MODELS = { longEdge: 1600, quality: 80 };
+/** Text recognition without a model needs more detail. */
+export const FOR_PRINT = { longEdge: 2200, quality: 90 };
 
 /**
  * Any phone photo as an upright JPEG of sensible size: HEIC becomes readable
  * for browsers and models, and a 12 MP photo doesn't cost 12 MP worth of tokens.
  */
-export async function normalizeImage(bytes: Uint8Array): Promise<Uint8Array> {
+export async function normalizeImage(bytes: Uint8Array, { longEdge, quality } = FOR_MODELS): Promise<Uint8Array> {
   try {
     let input: Uint8Array = bytes;
     if (sniffKind(bytes) === "heic") {
@@ -20,9 +23,9 @@ export async function normalizeImage(bytes: Uint8Array): Promise<Uint8Array> {
     }
     const output = await sharp(input)
       .rotate()
-      .resize({ width: LONG_EDGE, height: LONG_EDGE, fit: "inside", withoutEnlargement: true })
+      .resize({ width: longEdge, height: longEdge, fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })
-      .jpeg({ quality: 84 })
+      .jpeg({ quality })
       .toBuffer();
     return new Uint8Array(output);
   } catch (cause) {

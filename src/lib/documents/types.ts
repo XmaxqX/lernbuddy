@@ -1,6 +1,6 @@
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const MAX_PAGES = 500;
-/** Reading a page with a vision model costs money, so long scans are cut off with a notice. */
+/** Pages without text take time and sometimes money, so long scans are cut off with a notice. */
 export const MAX_VISION_PAGES = 60;
 
 /** File extension -> MIME type stored with the upload. Phones often send HEIC without a type. */
@@ -17,6 +17,9 @@ export const FILE_TYPES = {
   heic: "image/heic",
   heif: "image/heif",
 } as const;
+
+/** A page with less text is taken for a picture of a page. */
+export const MIN_PAGE_TEXT = 80;
 
 export type FileExtension = keyof typeof FILE_TYPES;
 export type FileMime = (typeof FILE_TYPES)[FileExtension];
@@ -62,9 +65,12 @@ export interface ParsedPage {
   text: string;
 }
 
+/** Page number -> text. Stored with the document until it is ready. */
+export type ReadPages = Record<string, string>;
+
 export interface ParsedDocument {
   pages: ParsedPage[];
   pageCount: number | null;
-  /** True if a long scan was only read up to MAX_VISION_PAGES. */
+  /** True if some pages of a scan were left out: too many, or nobody could read them. */
   truncated: boolean;
 }

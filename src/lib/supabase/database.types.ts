@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "chunk_count": number,"created_at": string,"error_code": string | null,"id": string,"mime_type": string,"name": string,"page_count": number | null,"processed_at": string | null,"size_bytes": number,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id": string | null,"summary": string | null,"topic": string | null,"updated_at": string,"user_id": string
+                    "chunk_count": number,"created_at": string,"error_code": string | null,"id": string,"mime_type": string,"name": string,"page_count": number | null,"processed_at": string | null,"read_pages": NonNullable<Json>,"size_bytes": number,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id": string | null,"summary": string | null,"topic": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type": string,"name": string,"page_count"?: number | null,"processed_at"?: string | null,"size_bytes": number,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
+                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type": string,"name": string,"page_count"?: number | null,"processed_at"?: string | null,"read_pages"?: NonNullable<Json>,"size_bytes": number,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type"?: string,"name"?: string,"page_count"?: number | null,"processed_at"?: string | null,"size_bytes"?: number,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type"?: string,"name"?: string,"page_count"?: number | null,"processed_at"?: string | null,"read_pages"?: NonNullable<Json>,"size_bytes"?: number,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -484,6 +484,9 @@ isOneToOne: false
                            },
 "usage_save_call":
 { Args: { "p_cost_usd": number,"p_provider": string,"p_seconds": number,"p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"usage_spent_since":
+{ Args: { "p_since": string }; Returns: number
                            },
 "voice_attach_conversation":
 { Args: { "p_conversation_id": string,"p_session_id": string,"p_user_id": string }; Returns: {

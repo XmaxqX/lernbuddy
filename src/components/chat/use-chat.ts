@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatAttachment, ChatEvent, ChatMessage, QuizScore } from "@/lib/chat/types";
 import type { LearningMode } from "@/lib/tutor/modes";
 
-export type ChatStatus = "idle" | "waiting" | "streaming" | "failed" | "limit";
+export type ChatStatus = "idle" | "waiting" | "streaming" | "failed" | "limit" | "busy";
 
 interface UseChatInput {
   threadId: string;
@@ -85,7 +85,7 @@ export function useChat({ threadId, initialMessages, initialScore, now }: UseCha
       setDraft("");
       setStatus("waiting");
 
-      let failure: "failed" | "limit" | "connection" | null = null;
+      let failure: "failed" | "limit" | "busy" | "connection" | null = null;
       let finished = false;
       try {
         const response = await fetch("/api/chat", {
@@ -135,7 +135,7 @@ export function useChat({ threadId, initialMessages, initialScore, now }: UseCha
         failure = "failed";
       }
       setDraft("");
-      setStatus(failure === "limit" ? "limit" : "failed");
+      setStatus(failure);
     },
     [catchUp, threadId],
   );

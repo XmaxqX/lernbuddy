@@ -215,10 +215,10 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
         })}
         {draft ? <Markdown text={draft} /> : null}
         {status === "waiting" && !draft ? <Thinking label={t("thinking")} /> : null}
-        {status === "failed" || status === "limit" ? (
+        {status === "failed" || status === "limit" || status === "busy" ? (
           <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-redpen-soft px-4 py-3">
-            <p className="text-redpen">{status === "limit" ? t("limit") : t("failed")}</p>
-            {status === "failed" ? (
+            <p className="text-redpen">{t(status)}</p>
+            {status !== "limit" ? (
               <Button variant="outline" size="sm" onClick={() => retry(mode)}>
                 {t("askAgain")}
               </Button>

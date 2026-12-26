@@ -7,7 +7,7 @@ import { Wordmark } from "@/components/shell/wordmark";
 import { serverEnv } from "@/lib/env";
 import { publicEnv } from "@/lib/public-env";
 
-const aiNames = { gemini: "Google (Gemini API)", anthropic: "Anthropic (Claude API)", mock: "–" } as const;
+const aiNames = { "free-router": "Groq, Cerebras, Cloudflare Workers AI", gemini: "Google (Gemini API)", anthropic: "Anthropic (Claude API)", mock: "–" } as const;
 const embeddingNames = { gemini: "Google (Gemini API)", mistral: "Mistral AI", mock: "–" } as const;
 const voiceNames = { elevenlabs: "ElevenLabs", mock: "–" } as const;
 

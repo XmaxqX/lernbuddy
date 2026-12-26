@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { useCallback, useState } from "react";
 
+import { fileExtension } from "@/lib/documents/types";
 import { friendlyName, uploadToStorage, UploadError } from "@/lib/upload";
 
 export interface PendingUpload {
@@ -30,11 +31,14 @@ export function useUploads(onRegistered: (documentId: string) => void) {
       setUploads((list) => [...queue.map(({ id, name }) => ({ id, name, percent: 0, error: null })), ...list]);
       for (const { id, file, name } of queue) {
         try {
-          const path = await uploadToStorage(file, { folder: "documents", onProgress: (percent) => patch(id, { percent }) });
+          const [path, text] = await Promise.all([
+            uploadToStorage(file, { folder: "documents", onProgress: (percent) => patch(id, { percent }) }),
+            fileExtension(file.name) === "pdf" ? import("@/lib/documents/client-pdf").then(({ readTextLayer }) => readTextLayer(file)) : null,
+          ]);
           const response = await fetch("/api/documents", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ path, name, subjectId }),
+            body: JSON.stringify({ path, name, subjectId, text }),
           });
           const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
           if (!response.ok || !body.id) {

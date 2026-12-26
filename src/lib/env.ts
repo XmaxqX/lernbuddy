@@ -9,11 +9,22 @@ const flag = z.preprocess((v) => v === "true" || v === "1", z.boolean());
 const schema = z.object({
   SUPABASE_SECRET_KEY: optional,
 
-  AI_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["gemini", "anthropic", "mock"]).default("gemini")),
+  AI_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["free-router", "gemini", "anthropic", "mock"]).default("free-router")),
   AI_CHAT_MODEL: optional,
   AI_FAST_MODEL: optional,
   GEMINI_API_KEY: optional,
   ANTHROPIC_API_KEY: optional,
+
+  // free-router, see lib/ai/free-router.ts
+  GROQ_API_KEY: optional,
+  GROQ_PLAN: z.preprocess((v) => v || undefined, z.enum(["free", "developer"]).default("free")),
+  CEREBRAS_API_KEY: optional,
+  CLOUDFLARE_ACCOUNT_ID: optional,
+  CLOUDFLARE_API_TOKEN: optional,
+  PAID_FALLBACK_ENABLED: flag,
+  PAID_FALLBACK_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["gemini", "mistral"]).default("gemini")),
+  PAID_FALLBACK_DAILY_USD: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().min(0).default(1)),
+  EU_MINOR_SAFE: flag,
 
   EMBEDDING_PROVIDER: z.preprocess((v) => v || undefined, z.enum(["gemini", "mistral", "mock"]).default("gemini")),
   MISTRAL_API_KEY: optional,
