@@ -9,7 +9,7 @@ I'm not a lawyer or a tax adviser. Facts are from 26 December 2026, with links t
 | | |
 | --- | --- |
 | Supabase Pro | $25 a month. The free plan has [no backups](https://supabase.com/docs/guides/platform/backups), and the privacy policy promises that they are gone after 7 days. |
-| Vercel Pro | $20 a month per person. The free plan is only for [personal or non-commercial use](https://vercel.com/legal/terms), and with it Vercel may use your content to train AI. |
+| Vercel Pro | $20 a month per person. The free plan is only for [personal or non-commercial use](https://vercel.com/legal/terms). On the free plan and during the Pro trial, Vercel may also use your content to train AI, so pay for Pro before the first student signs up. |
 | Domain | about €10 to €20 a year |
 | Stripe | [1.5% + €0.25](https://support.stripe.com/questions/pricing-updates-for-businesses-based-in-the-european-economic-area-(eea)) per payment with a normal European card, plus 0.4% for the invoice |
 | Google | what the calls use, see [prices](#check-the-prices-first) |
@@ -93,7 +93,7 @@ After Stripe's share, a call in the 10-pack brings in about €3.42. An hour wit
 
 ## 8. The website: Vercel
 
-- [ ] **You:** Pro plan, *Add New → Project*, import the repository. `vercel.json` already puts the servers in Frankfurt.
+- [ ] **You:** Pro plan, paid and not the trial. *Add New → Project*, import the repository. `vercel.json` already puts the servers in Frankfurt.
 - [ ] *Environment Variables*: paste the whole content of `.env.live`. Deploy. `NEXT_PUBLIC_…` values are built in, so deploy again after changing one.
 - [ ] **You:** *Settings → Domains*: add your domain and enter the DNS records Vercel shows at your domain provider. If the domain already has a website or e-mail, change only these records.
 - [ ] Open `/impressum` and `/datenschutz`. "Noch nicht eingetragen" means that a setting is missing.
