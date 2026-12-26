@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { type ComponentProps, useEffect, useId, useRef, useState, useTransition } from "react";
+import { type ComponentProps, useActionState, useEffect, useId, useRef } from "react";
 
 import { withdraw, type WithdrawResult } from "@/app/actions/withdrawal";
 import { Button } from "@/components/ui/button";
@@ -17,37 +17,27 @@ interface WithdrawalFormProps {
 
 export function WithdrawalForm({ name, email, orderNumber, contactEmail }: WithdrawalFormProps) {
   const t = useTranslations("legal");
-  const [result, setResult] = useState<WithdrawResult | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [result, send, pending] = useActionState(withdraw, null);
 
   if (result?.ok) return <Receipt {...result} />;
+  const typed = result?.typed;
   return (
     <>
       <p className="mt-3 text-lg leading-relaxed">{t("withdrawIntro")}</p>
-      <form
-        noValidate
-        className="mt-7 flex max-w-md flex-col gap-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const fields = new FormData(event.currentTarget);
-          const text = (field: string) => String(fields.get(field) ?? "");
-          const credits = text("credits").trim();
-          startTransition(async () => {
-            setResult(
-              await withdraw({
-                name: text("name"),
-                orderNumber: text("orderNumber"),
-                credits: credits === "" ? null : Number(credits),
-                email: text("email"),
-              }).catch(() => ({ ok: false, error: "Failed" }) as const),
-            );
-          });
-        }}
-      >
-        <Field name="name" label={t("name")} defaultValue={name} autoComplete="name" maxLength={100} required />
-        <Field name="orderNumber" label={t("orderNumber")} hint={t("orderHint")} defaultValue={orderNumber} autoComplete="off" autoCapitalize="characters" maxLength={40} required />
-        <Field name="credits" label={t("part")} hint={t("partHint")} inputMode="numeric" autoComplete="off" maxLength={4} />
-        <Field name="email" type="email" label={t("email")} hint={t("emailHint")} defaultValue={email} autoComplete="email" maxLength={254} required />
+      <form noValidate className="mt-7 flex max-w-md flex-col gap-5" action={send}>
+        <Field name="name" label={t("name")} defaultValue={typed?.name ?? name} autoComplete="name" maxLength={100} required />
+        <Field
+          name="orderNumber"
+          label={t("orderNumber")}
+          hint={t("orderHint")}
+          defaultValue={typed?.orderNumber ?? orderNumber}
+          autoComplete="off"
+          autoCapitalize="characters"
+          maxLength={40}
+          required
+        />
+        <Field name="credits" label={t("part")} hint={t("partHint")} defaultValue={typed?.credits} inputMode="numeric" autoComplete="off" maxLength={4} />
+        <Field name="email" type="email" label={t("email")} hint={t("emailHint")} defaultValue={typed?.email ?? email} autoComplete="email" maxLength={254} required />
         {result ? (
           <p role="alert" className="rounded-md bg-redpen-soft px-3 py-2.5 text-redpen">
             {t(`error${result.error}`, { email: contactEmail })}

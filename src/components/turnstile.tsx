@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
+import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from "react";
 
 import { publicEnv } from "@/lib/public-env";
 
@@ -53,7 +53,8 @@ export function Turnstile({ ref, action }: { ref: Ref<TurnstileHandle>; action: 
   const broken = useRef(false);
   const waiting = useRef<((token: string | null) => void)[]>([]);
 
-  useEffect(() => {
+  // Layout effect: it cleans up while the widget is still on the page, which is where Cloudflare looks for it.
+  useLayoutEffect(() => {
     if (!publicEnv.turnstileSiteKey) return;
     let gone = false;
     const settle = (value: string | null) => {

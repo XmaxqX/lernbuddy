@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 
@@ -11,21 +11,30 @@ import { markHandled, takeWithdrawal, withdrawalInput } from "@/lib/legal/withdr
 import { log } from "@/lib/log";
 import { fingerprint, limitRate } from "@/lib/rate-limit";
 
+/** As typed, to fill the form again after a mistake. */
+interface Typed {
+  name: string;
+  orderNumber: string;
+  credits: string;
+  email: string;
+}
 export type WithdrawResult =
   | { ok: true; receivedAt: string; mailed: boolean; name: string; email: string; orderNumber: string; credits: number | null }
-  | { ok: false; error: "Invalid" | "TooFast" | "Failed" };
+  | { ok: false; error: "Invalid" | "TooFast" | "Failed"; typed: Typed };
 
-/** Works without an account: whoever deleted it can still withdraw. */
-export async function withdraw(raw: z.input<typeof withdrawalInput>): Promise<WithdrawResult> {
-  const input = withdrawalInput.safeParse(raw);
-  if (!input.success) return { ok: false, error: "Invalid" };
+/** Works without an account, because whoever deleted it can still withdraw, and without scripts. */
+export async function withdraw(_: WithdrawResult | null, fields: FormData): Promise<WithdrawResult> {
+  const read = (name: keyof Typed) => String(fields.get(name) ?? "").slice(0, 500);
+  const typed = { name: read("name"), orderNumber: read("orderNumber"), credits: read("credits"), email: read("email") };
+  const input = withdrawalInput.safeParse({ ...typed, credits: typed.credits.trim() === "" ? null : Number(typed.credits) });
+  if (!input.success) return { ok: false, error: "Invalid", typed };
   try {
     await limitRate("withdrawal", fingerprint(input.data.email), { headers: await headers() });
     return { ok: true, ...input.data, ...(await takeWithdrawal(input.data, await getLocale())) };
   } catch (error) {
-    if (error instanceof ApiError && error.code === "tooFast") return { ok: false, error: "TooFast" };
+    if (error instanceof ApiError && error.code === "tooFast") return { ok: false, error: "TooFast", typed };
     log.error("withdrawal.failed", { error });
-    return { ok: false, error: "Failed" };
+    return { ok: false, error: "Failed", typed };
   }
 }
 

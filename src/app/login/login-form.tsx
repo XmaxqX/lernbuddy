@@ -65,9 +65,10 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
     return true;
   }
 
-  async function onSendSubmit(event: FormEvent) {
+  async function onSendSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const address = email.trim().toLowerCase();
+    const address = String(new FormData(event.currentTarget).get("email")).trim().toLowerCase();
+    setEmail(address);
     if (!EMAIL.test(address)) {
       setProblem("errorInvalidEmail");
       return;
@@ -176,7 +177,8 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
         <p className="mt-3 leading-relaxed">{t("intro")}</p>
       </div>
       {alert}
-      <form onSubmit={onSendSubmit} className="flex flex-col gap-4" noValidate>
+      {/* post: tapped before the scripts are there, the address must not end up in the URL. */}
+      <form method="post" onSubmit={onSendSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">{t("email")}</Label>
           <Input
@@ -186,8 +188,8 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
             inputMode="email"
             autoComplete="email"
             placeholder={t("emailPlaceholder")}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            // Not controlled by React, which would empty it if somebody typed faster than the page loads.
+            defaultValue={email}
             aria-invalid={problem === "errorInvalidEmail"}
             aria-describedby={problem ? "login-problem" : undefined}
           />

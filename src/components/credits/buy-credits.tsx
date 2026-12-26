@@ -66,8 +66,8 @@ export function BuyCredits() {
             </span>
             <span className="flex items-baseline justify-between gap-3 py-3.5 pr-4 pl-3.5">
               <span>
-                <span className={cn("font-semibold", credits === pack.credits && "marked -mx-1 px-1")}>{t("packCredits", { count: credits })}</span>
-                {recommended ? <span className="ml-2.5 rounded-sm bg-marker px-1.5 py-0.5 text-sm font-medium">{t("recommended")}</span> : null}
+                <span className={cn("font-semibold whitespace-nowrap", credits === pack.credits && "marked -mx-1 px-1")}>{t("packCredits", { count: credits })}</span>
+                {recommended ? <span className="mx-2.5 inline-block rounded-sm bg-marker px-1.5 py-0.5 text-sm font-medium whitespace-nowrap">{t("recommended")}</span> : null}
                 <span className="mt-0.5 block text-muted-foreground">{t("packEach", { price: euros(cents / credits) })}</span>
               </span>
               <span className="font-heading text-xl font-semibold whitespace-nowrap tabular-nums">{euros(cents)}</span>
