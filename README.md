@@ -137,7 +137,7 @@ npm run demo:build   # static files in demo-dist/
 
 ## Deploy and launch
 
-**[docs/launch.md](docs/launch.md)** goes from here to a website that takes money, step by step: accounts, settings, domain, tests, going live. In short: a Supabase project in Frankfurt (`npx supabase db push`), Vercel with the variables from `.env.example`, and `supabase/snippets/cron.sql` for the background work every minute. Any other host that runs Next.js works, too.
+**[docs/launch.md](docs/launch.md)** goes from here to a website that takes money, step by step: accounts, settings, domain, tests, going live. In short: the Supabase project in Frankfurt (already set up), Vercel with the variables from `.env.example`, and `supabase/snippets/cron.sql` for the background work every minute. Any other host that runs Next.js works, too.
 
 Google sign-in is optional: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect address `https://<ref>.supabase.co/auth/v1/callback` and enter it in Supabase under *Authentication → Providers*. The button on the login page appears by itself after about five minutes.
 

@@ -31,20 +31,16 @@ After Stripe's share, a call in the 10-pack brings in about €3.42. An hour wit
 
 ## 2. Database and sign-in: Supabase
 
-- [ ] **You:** new project on the Pro plan, region **Central EU (Frankfurt), `eu-central-1`**. The privacy policy says Frankfurt. For another region, change `src/lib/legal/processors.ts`.
-- [ ] Create the tables:
-
-  ```bash
-  npx supabase login
-  npx supabase link --project-ref <ref>
-  npx supabase db push
-  ```
-
-- [ ] *Authentication → URL Configuration*: Site URL `https://your-address`, redirect URL `https://your-address/**`.
-- [ ] *Authentication → Emails*: paste `supabase/templates/login.html` into **Confirm signup** and **Magic link**. Leave **Confirm email** on, admin rights depend on it.
-- [ ] *Authentication → Emails → SMTP*: the mail provider from step 4.
+- [x] The project **lernbuddy** in **Frankfurt (`eu-central-1`)**, on the free plan, with all tables and rules. Set up on 26 December 2026, address `https://tjywckuriaigkwbbwqhg.supabase.co`.
+- [ ] **You:** *Project Settings → Integrations → GitHub*: choose this repository, enter `.` as working directory, switch on **Deploy to production** for `main` and leave *Automatic branching* off. From then on every merge brings new tables into the project by itself. This also works on the free plan.
+- [ ] *Authentication → URL Configuration*: Site URL `https://your-address`. The list of redirect URLs can stay empty.
+- [ ] *Authentication → Emails → SMTP*: the mail provider from step 4. Until then Supabase sends an English e-mail with a link instead of a code, only a few an hour and [only to members of your Supabase team](https://supabase.com/docs/guides/auth/auth-smtp). That is enough to try the app yourself: open the link in the browser you asked for it with.
+- [ ] When these are done, remove the `//` from the last block in `supabase/config.jsonc` and enter your address there. With the next merge Supabase takes over our e-mail texts and the six-digit codes. Not earlier: on the free plan the [e-mail texts are locked](https://supabase.com/docs/guides/auth/auth-email-templates) as long as Supabase sends the e-mails, and the deployment would fail.
 - [ ] *Authentication → Rate Limits*: with your own mail provider Supabase starts at 30 e-mails an hour. Raise it before you tell a whole school.
+- [ ] **You:** the Pro plan, before the first real student. The free plan has no backups, and it [pauses a project](https://supabase.com/docs/guides/platform/free-project-pausing) that is hardly used for a week. You get a warning by e-mail first, and *Resume project* wakes it up again.
 - [ ] Accept the [data processing addendum](https://supabase.com/legal/customer-resources/data-processing-addendum), and do the same with every other provider here.
+
+From a computer it also works without the connection to GitHub: `npx supabase login`, `npx supabase link --project-ref tjywckuriaigkwbbwqhg`, then `npx supabase db push` for new tables and, with the block switched on, `npx supabase config push` for the settings. `npx supabase config diff` shows beforehand what would change.
 
 ## 3. AI
 

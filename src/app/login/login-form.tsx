@@ -128,7 +128,8 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
-            maxLength={8}
+            // Supabase can be set to send 6 to 10 digits.
+            maxLength={10}
             value={code}
             onChange={(event) => setCode(event.target.value)}
             aria-invalid={problem === "errorCode"}
