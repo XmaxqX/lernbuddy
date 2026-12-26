@@ -33,7 +33,7 @@ export function Consent({ minAge, onDone }: { minAge: number; onDone: () => void
         <li>{t("consentPoint1")}</li>
         <li>
           {t("consentPoint2")}{" "}
-          <Link href="/privacy" target="_blank" className="text-primary underline underline-offset-4">
+          <Link href="/datenschutz" target="_blank" className="text-primary underline underline-offset-4">
             {t("consentMore")}
           </Link>
         </li>
@@ -59,6 +59,15 @@ export function Consent({ minAge, onDone }: { minAge: number; onDone: () => void
       <Button type="submit" size="lg" className="mt-6 w-full" disabled={!age || !transcripts || pending}>
         {t("consentContinue")}
       </Button>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {t.rich("consentTerms", {
+          terms: (text) => (
+            <Link href="/agb" target="_blank" className="underline underline-offset-4">
+              {text}
+            </Link>
+          ),
+        })}
+      </p>
     </form>
   );
 }

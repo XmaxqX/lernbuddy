@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "chat_messages": {
+            "billing_customers": {
+                  Row: {
+                    "created_at": string,"stripe_customer_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"stripe_customer_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"stripe_customer_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"chat_messages": {
                   Row: {
                     "attachments": NonNullable<Json>,"citations": NonNullable<Json>,"content": string,"created_at": string,"id": string,"mode": Database["public"]['Enums']["learning_mode"],"role": string,"thread_id": string,"user_id": string
                   }
@@ -87,14 +101,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "chunk_count": number,"created_at": string,"error_code": string | null,"id": string,"mime_type": string,"name": string,"page_count": number | null,"processed_at": string | null,"size_bytes": number,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id": string | null,"summary": string | null,"topic": string | null,"updated_at": string,"user_id": string
+                    "chunk_count": number,"created_at": string,"error_code": string | null,"id": string,"mime_type": string,"name": string,"page_count": number | null,"processed_at": string | null,"read_pages": NonNullable<Json>,"size_bytes": number,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id": string | null,"summary": string | null,"topic": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type": string,"name": string,"page_count"?: number | null,"processed_at"?: string | null,"size_bytes": number,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
+                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type": string,"name": string,"page_count"?: number | null,"processed_at"?: string | null,"read_pages"?: NonNullable<Json>,"size_bytes": number,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type"?: string,"name"?: string,"page_count"?: number | null,"processed_at"?: string | null,"size_bytes"?: number,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "chunk_count"?: number,"created_at"?: string,"error_code"?: string | null,"id"?: string,"mime_type"?: string,"name"?: string,"page_count"?: number | null,"processed_at"?: string | null,"read_pages"?: NonNullable<Json>,"size_bytes"?: number,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"subject_id"?: string | null,"summary"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -187,14 +201,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "coach_snooze": NonNullable<Json>,"consent_at": string | null,"created_at": string,"display_name": string | null,"id": string,"knowledge_summary": string,"learning_goal": string | null,"onboarded_at": string | null,"preferred_mode": Database["public"]['Enums']["learning_mode"],"school_level": string | null,"timezone": string,"tutor_language": string,"ui_language": string,"updated_at": string
+                    "coach_snooze": NonNullable<Json>,"consent_at": string | null,"created_at": string,"display_name": string | null,"human_checked_at": string | null,"id": string,"knowledge_summary": string,"learning_goal": string | null,"onboarded_at": string | null,"preferred_mode": Database["public"]['Enums']["learning_mode"],"school_level": string | null,"timezone": string,"tutor_language": string,"ui_language": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"id": string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
+                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"human_checked_at"?: string | null,"id": string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"id"?: string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
+                    "coach_snooze"?: NonNullable<Json>,"consent_at"?: string | null,"created_at"?: string,"display_name"?: string | null,"human_checked_at"?: string | null,"id"?: string,"knowledge_summary"?: string,"learning_goal"?: string | null,"onboarded_at"?: string | null,"preferred_mode"?: Database["public"]['Enums']["learning_mode"],"school_level"?: string | null,"timezone"?: string,"tutor_language"?: string,"ui_language"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"purchases": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"credits": number,"currency": string,"early_start_at": string,"id": string,"order_number": string,"paid_at": string | null,"refunded_credits": number,"status": string,"stripe_payment_intent_id": string | null,"stripe_session_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"credits": number,"currency"?: string,"early_start_at"?: string,"id"?: string,"order_number"?: string,"paid_at"?: string | null,"refunded_credits"?: number,"status"?: string,"stripe_payment_intent_id"?: string | null,"stripe_session_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"credits"?: number,"currency"?: string,"early_start_at"?: string,"id"?: string,"order_number"?: string,"paid_at"?: string | null,"refunded_credits"?: number,"status"?: string,"stripe_payment_intent_id"?: string | null,"stripe_session_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -218,6 +246,20 @@ isOneToOne: false
       referencedRelation: "chat_threads"
       referencedColumns: ["id","user_id"]
     }
+                  ]
+                },"rate_limit_hits": {
+                  Row: {
+                    "at": string,"key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"key": string
+                  }
+                  Update: {
+                    "at"?: string,"key"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"session_summaries": {
                   Row: {
@@ -341,28 +383,28 @@ isOneToOne: false
                   ]
                 },"usage_events": {
                   Row: {
-                    "created_at": string,"est_cost_usd": number,"id": number,"input_tokens": number,"kind": string,"model": string | null,"output_tokens": number,"provider": string,"ref_id": string | null,"user_id": string | null,"voice_seconds": number
+                    "audio_in_seconds": number,"audio_out_seconds": number,"created_at": string,"est_cost_usd": number,"id": number,"input_tokens": number,"kind": string,"model": string | null,"output_tokens": number,"provider": string,"ref_id": string | null,"user_id": string | null,"voice_seconds": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"est_cost_usd"?: number,"id"?: never,"input_tokens"?: number,"kind": string,"model"?: string | null,"output_tokens"?: number,"provider": string,"ref_id"?: string | null,"user_id"?: string | null,"voice_seconds"?: number
+                    "audio_in_seconds"?: number,"audio_out_seconds"?: number,"created_at"?: string,"est_cost_usd"?: number,"id"?: never,"input_tokens"?: number,"kind": string,"model"?: string | null,"output_tokens"?: number,"provider": string,"ref_id"?: string | null,"user_id"?: string | null,"voice_seconds"?: number
                   }
                   Update: {
-                    "created_at"?: string,"est_cost_usd"?: number,"id"?: never,"input_tokens"?: number,"kind"?: string,"model"?: string | null,"output_tokens"?: number,"provider"?: string,"ref_id"?: string | null,"user_id"?: string | null,"voice_seconds"?: number
+                    "audio_in_seconds"?: number,"audio_out_seconds"?: number,"created_at"?: string,"est_cost_usd"?: number,"id"?: never,"input_tokens"?: number,"kind"?: string,"model"?: string | null,"output_tokens"?: number,"provider"?: string,"ref_id"?: string | null,"user_id"?: string | null,"voice_seconds"?: number
                   }
                   Relationships: [
                     
                   ]
                 },"voice_sessions": {
                   Row: {
-                    "connected_seconds": number,"created_at": string,"credit_state": Database["public"]['Enums']["voice_credit_state"],"disconnected_at": string | null,"document_ids": (string)[],"end_reason": string | null,"ended_at": string | null,"id": string,"language": string,"last_heartbeat_at": string | null,"limit_seconds": number,"mode": Database["public"]['Enums']["learning_mode"],"provider": string,"provider_calls": NonNullable<Json>,"provider_conversation_id": string | null,"provider_conversation_ids": (string)[],"provider_seconds": number | null,"reconnect_count": number,"request_id": string,"started_at": string | null,"status": Database["public"]['Enums']["voice_status"],"subject_id": string | null,"topic": string | null,"updated_at": string,"user_id": string
+                    "connected_seconds": number,"created_at": string,"credit_state": Database["public"]['Enums']["voice_credit_state"],"disconnected_at": string | null,"document_ids": (string)[],"end_reason": string | null,"ended_at": string | null,"id": string,"language": string,"last_heartbeat_at": string | null,"limit_seconds": number,"mode": Database["public"]['Enums']["learning_mode"],"provider": string,"provider_calls": NonNullable<Json>,"provider_conversation_id": string | null,"provider_conversation_ids": (string)[],"provider_seconds": number | null,"reconnect_count": number,"request_id": string,"resume_handle": string | null,"started_at": string | null,"status": Database["public"]['Enums']["voice_status"],"subject_id": string | null,"topic": string | null,"updated_at": string,"usage": NonNullable<Json>,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider": string,"provider_calls"?: NonNullable<Json>,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id": string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id": string
+                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider": string,"provider_calls"?: NonNullable<Json>,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id": string,"resume_handle"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"usage"?: NonNullable<Json>,"user_id": string
                   }
                   Update: {
-                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider"?: string,"provider_calls"?: NonNullable<Json>,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "connected_seconds"?: number,"created_at"?: string,"credit_state"?: Database["public"]['Enums']["voice_credit_state"],"disconnected_at"?: string | null,"document_ids"?: (string)[],"end_reason"?: string | null,"ended_at"?: string | null,"id"?: string,"language"?: string,"last_heartbeat_at"?: string | null,"limit_seconds"?: number,"mode"?: Database["public"]['Enums']["learning_mode"],"provider"?: string,"provider_calls"?: NonNullable<Json>,"provider_conversation_id"?: string | null,"provider_conversation_ids"?: (string)[],"provider_seconds"?: number | null,"reconnect_count"?: number,"request_id"?: string,"resume_handle"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["voice_status"],"subject_id"?: string | null,"topic"?: string | null,"updated_at"?: string,"usage"?: NonNullable<Json>,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -371,6 +413,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "subjects"
       referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"withdrawals": {
+                  Row: {
+                    "confirmed_at": string | null,"created_at": string,"credits": number | null,"email": string,"handled_at": string | null,"id": string,"name": string,"order_number": string,"purchase_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_at"?: string | null,"created_at"?: string,"credits"?: number | null,"email": string,"handled_at"?: string | null,"id"?: string,"name": string,"order_number": string,"purchase_id"?: string | null
+                  }
+                  Update: {
+                    "confirmed_at"?: string | null,"created_at"?: string,"credits"?: number | null,"email"?: string,"handled_at"?: string | null,"id"?: string,"name"?: string,"order_number"?: string,"purchase_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "withdrawals_purchase_id_fkey"
+      columns: ["purchase_id"]
+isOneToOne: false
+      referencedRelation: "purchases"
+      referencedColumns: ["id"]
     }
                   ]
                 }
@@ -445,6 +507,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rate_limit_take":
+{ Args: { "p_keys": (string)[],"p_limits": (number)[],"p_now"?: string,"p_window_seconds": number }; Returns: number
+                           },
 "review_flashcard":
 { Args: { "p_flashcard_id": string,"p_knew_it": boolean }; Returns: {
               "answer": string,
@@ -479,11 +544,14 @@ isOneToOne: false
                            },
 "usage_report":
 { Args: { "p_since": string }; Returns: {
-              "est_cost_usd": number,"events": number,"input_tokens": number,"kind": string,"model": string,"output_tokens": number,"provider": string,"voice_seconds": number
+              "audio_in_seconds": number,"audio_out_seconds": number,"est_cost_usd": number,"events": number,"input_tokens": number,"kind": string,"model": string,"output_tokens": number,"provider": string,"voice_seconds": number
             }[]
                            },
 "usage_save_call":
-{ Args: { "p_cost_usd": number,"p_provider": string,"p_seconds": number,"p_session_id": string,"p_user_id": string }; Returns: undefined
+{ Args: { "p_audio_in_seconds"?: number,"p_audio_out_seconds"?: number,"p_cost_usd": number,"p_provider": string,"p_seconds": number,"p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"usage_spent_since":
+{ Args: { "p_since": string }; Returns: number
                            },
 "voice_attach_conversation":
 { Args: { "p_conversation_id": string,"p_session_id": string,"p_user_id": string }; Returns: {
@@ -506,11 +574,13 @@ isOneToOne: false
 "provider_seconds": number | null,
 "reconnect_count": number,
 "request_id": string,
+"resume_handle": string | null,
 "started_at": string | null,
 "status": Database["public"]['Enums']["voice_status"],
 "subject_id": string | null,
 "topic": string | null,
 "updated_at": string,
+"usage": NonNullable<Json>,
 "user_id": string
             }
                           SetofOptions: {
@@ -540,11 +610,13 @@ isOneToOne: false
 "provider_seconds": number | null,
 "reconnect_count": number,
 "request_id": string,
+"resume_handle": string | null,
 "started_at": string | null,
 "status": Database["public"]['Enums']["voice_status"],
 "subject_id": string | null,
 "topic": string | null,
 "updated_at": string,
+"usage": NonNullable<Json>,
 "user_id": string
             }
                           SetofOptions: {
@@ -574,11 +646,13 @@ isOneToOne: false
 "provider_seconds": number | null,
 "reconnect_count": number,
 "request_id": string,
+"resume_handle": string | null,
 "started_at": string | null,
 "status": Database["public"]['Enums']["voice_status"],
 "subject_id": string | null,
 "topic": string | null,
 "updated_at": string,
+"usage": NonNullable<Json>,
 "user_id": string
             }
                           SetofOptions: {
@@ -608,11 +682,13 @@ isOneToOne: false
 "provider_seconds": number | null,
 "reconnect_count": number,
 "request_id": string,
+"resume_handle": string | null,
 "started_at": string | null,
 "status": Database["public"]['Enums']["voice_status"],
 "subject_id": string | null,
 "topic": string | null,
 "updated_at": string,
+"usage": NonNullable<Json>,
 "user_id": string
             }
                           SetofOptions: {
@@ -642,11 +718,13 @@ isOneToOne: false
 "provider_seconds": number | null,
 "reconnect_count": number,
 "request_id": string,
+"resume_handle": string | null,
 "started_at": string | null,
 "status": Database["public"]['Enums']["voice_status"],
 "subject_id": string | null,
 "topic": string | null,
 "updated_at": string,
+"usage": NonNullable<Json>,
 "user_id": string
             }
                           SetofOptions: {
@@ -655,6 +733,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"voice_report_connection":
+{ Args: { "p_conversation_id": string,"p_resume_handle"?: string,"p_session_id": string,"p_usage"?: Json,"p_user_id": string }; Returns: undefined
+                           },
 "voice_reserve_session":
 { Args: { "p_document_ids"?: (string)[],"p_language"?: string,"p_limit_seconds"?: number,"p_mode"?: Database["public"]['Enums']["learning_mode"],"p_now"?: string,"p_provider": string,"p_request_id": string,"p_subject_id"?: string,"p_topic"?: string,"p_user_id": string }; Returns: {
               "connected_seconds": number,
@@ -676,11 +757,13 @@ isOneToOne: false
 "provider_seconds": number | null,
 "reconnect_count": number,
 "request_id": string,
+"resume_handle": string | null,
 "started_at": string | null,
 "status": Database["public"]['Enums']["voice_status"],
 "subject_id": string | null,
 "topic": string | null,
 "updated_at": string,
+"usage": NonNullable<Json>,
 "user_id": string
             }
                           SetofOptions: {

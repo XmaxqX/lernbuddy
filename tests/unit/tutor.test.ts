@@ -71,7 +71,10 @@ describe("the tutor prompt", () => {
     expect(prompt).toContain("negative Zahlen (32/100)");
     expect(prompt).toContain("2027-01-15, in 4 days");
     expect(prompt.includes("record_answer")).toBe(mode === "quiz" || mode === "exam_drill");
-    expect(prompt.split("BEFORE YOU REPLY").at(-1)).toContain(MODE_PROMPTS[mode].name);
+    // Models forget the mode unless it is repeated at the very end of every turn.
+    const end = prompt.slice(prompt.indexOf("[ACTIVE MODE:"));
+    expect(end).toContain(`${MODE_PROMPTS[mode].name}: ${MODE_PROMPTS[mode].rule}`);
+    expect(end.length).toBeLessThan(900);
   });
 });
 

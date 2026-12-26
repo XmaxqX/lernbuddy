@@ -4,7 +4,8 @@ import { isStepCount, type ModelMessage, streamText, tool, type ToolSet } from "
 import { z } from "zod";
 
 import { tutorAi } from "../ai/provider";
-import { recordUsage } from "../ai/usage";
+import { recordAnswer } from "../ai/usage";
+import { estimateTokens } from "../documents/chunk";
 import { log } from "../log";
 import type { Json } from "../supabase/database.types";
 import type { createClient } from "../supabase/server";
@@ -14,6 +15,7 @@ import { GRADED_MODES, type LearningMode } from "../tutor/modes";
 import { planningUpdateSchema, savePlanningUpdate } from "../tutor/planning";
 import { buildChatPrompt } from "../tutor/prompt";
 import { searchMaterials } from "../tutor/retrieval";
+import { fitMessages } from "./fit";
 import { getScore, type Thread, toChatMessage } from "./store";
 import type { ChatAttachment, ChatEvent, ChatMessage } from "./types";
 
@@ -48,18 +50,20 @@ export async function respondToThread({ userId, supabase, thread, mode, answerId
   const question = history.at(-1);
   if (!question || question.role !== "student") throw new Error("nothing to answer");
 
+  const ai = tutorAi();
+  const limit = ai.chat.maxPromptTokens;
   const [student, material, excerpts, messages] = await Promise.all([
     loadStudentContext(userId),
     loadMaterialContext(userId, thread.documentIds),
-    findExcerpts(userId, thread, history),
-    toModelMessages(history, supabase, answerSeconds),
+    findExcerpts(userId, thread, history, limit ? 3 : 6),
+    toModelMessages(history, supabase, answerSeconds, limit ? 1 : MESSAGES_WITH_PHOTOS),
   ]);
 
-  const ai = tutorAi();
+  const instructions = buildChatPrompt({ mode, student, material, excerpts: formatExcerpts(excerpts) });
   const result = streamText({
     model: ai.chat.model,
-    instructions: buildChatPrompt({ mode, student, material, excerpts: formatExcerpts(excerpts) }),
-    messages,
+    instructions,
+    messages: limit ? fitMessages(messages, limit - estimateTokens(instructions)) : messages,
     tools: tutorTools({ userId, supabase, threadId: thread.id, mode, emit }),
     stopWhen: isStepCount(4),
     reasoning: "low",
@@ -107,20 +111,11 @@ export async function respondToThread({ userId, supabase, thread, mode, answerId
 
   emit({ type: "done", message: toChatMessage(saved) });
 
-  const usage = await result.usage;
-  await recordUsage({
-    userId,
-    kind: "chat",
-    provider: ai.provider,
-    model: ai.chat.id,
-    refId: thread.id,
-    inputTokens: usage.inputTokens,
-    outputTokens: usage.outputTokens,
-  });
+  await recordAnswer({ userId, kind: "chat", refId: thread.id }, { provider: ai.provider, id: ai.chat.id }, await result.steps);
 }
 
 /** Short replies like "warum?" only make sense together with the message before. */
-async function findExcerpts(userId: string, thread: Thread, history: ChatMessage[]): Promise<Excerpt[]> {
+async function findExcerpts(userId: string, thread: Thread, history: ChatMessage[], most: number): Promise<Excerpt[]> {
   const question = history.at(-1)?.content ?? "";
   const before = question.length < 80 ? (history.at(-2)?.content.slice(-300) ?? thread.topic ?? "") : "";
   const selected = thread.documentIds.length > 0 || thread.subjectId !== null;
@@ -130,7 +125,7 @@ async function findExcerpts(userId: string, thread: Thread, history: ChatMessage
       query: `${before} ${question}`,
       documentIds: thread.documentIds,
       subjectId: thread.subjectId,
-      limit: selected ? 6 : 4,
+      limit: Math.min(most, selected ? 6 : 4),
       refId: thread.id,
     });
   } catch (error) {
@@ -144,11 +139,12 @@ async function toModelMessages(
   history: ChatMessage[],
   supabase: RespondInput["supabase"],
   answerSeconds: number | null,
+  photoMessages: number,
 ): Promise<ModelMessage[]> {
   const withPhotos = new Set(
     history
       .filter((message) => message.attachments.length > 0)
-      .slice(-MESSAGES_WITH_PHOTOS)
+      .slice(-photoMessages)
       .map((message) => message.id),
   );
   // A conversation has to start with the student.
@@ -188,12 +184,12 @@ interface ToolContext {
 }
 
 function tutorTools({ userId, supabase, threadId, mode, emit }: ToolContext): ToolSet {
-  const update_study_plan = tool({
+  const save_plan = tool({
     description: "Saves what the student says about their next topic, an exam or test, or when they want to study next.",
     inputSchema: planningUpdateSchema,
     execute: async (input) => (await savePlanningUpdate(userId, input, "student")).message,
   });
-  if (!GRADED_MODES.includes(mode)) return { update_study_plan };
+  if (!GRADED_MODES.includes(mode)) return { save_plan };
 
   const record_answer = tool({
     description: "Records whether the student's answer to your last question was right. Call it once per graded answer.",
@@ -216,5 +212,5 @@ function tutorTools({ userId, supabase, threadId, mode, emit }: ToolContext): To
       return `Recorded. ${score.correct} of ${score.total} correct so far.`;
     },
   });
-  return { update_study_plan, record_answer };
+  return { save_plan, record_answer };
 }

@@ -22,6 +22,7 @@ import { Transcript } from "./transcript";
 import { VoiceLine } from "./voice-line";
 
 const TRANSPORTS = {
+  "gemini-live": dynamic(() => import("./transports/gemini-live"), { ssr: false }),
   elevenlabs: dynamic(() => import("./transports/elevenlabs"), { ssr: false }),
   mock: dynamic(() => import("./transports/mock"), { ssr: false }),
 };

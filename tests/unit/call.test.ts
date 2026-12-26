@@ -77,6 +77,9 @@ class FakeServer implements CallApi {
     if (!["ended", "expired", "failed"].includes(this.status)) Object.assign(this, { status: "ended", endReason: reason });
     return { ok: true, state: this.state() };
   }
+  async renew(): Promise<Answer<{ token: string }>> {
+    return this.offline ? { ok: false, error: "network" } : { ok: true, token: "next" };
+  }
   async setMode(mode: CallState["mode"]): Promise<Answer<object>> {
     this.mode = mode;
     return { ok: true };
@@ -156,6 +159,39 @@ describe("a call", () => {
     await seconds(15);
     expect(server.stored.get(2)).toBe("Stell dir vor, du hast");
     expect(server.beats.at(-1)?.turns).toHaveLength(1);
+  });
+
+  it("keeps the student's place when their words come after the answer", async () => {
+    const call = dial();
+    const { events } = pickUp(call);
+    events.onTurn("student", "");
+    events.onTurn("tutor", "Genau");
+    await seconds(16);
+    expect([...server.stored]).toEqual([[1, "Genau"]]); // nothing to say about the empty one yet
+    events.onCorrection("Minus sechs", "student");
+    events.onCorrection("Genau, minus sechs.");
+    await seconds(15);
+    expect([...server.stored].sort(([a], [b]) => a - b)).toEqual([
+      [0, "Minus sechs"],
+      [1, "Genau, minus sechs."],
+    ]);
+  });
+
+  it("passes on what only the browser knows, but only about the current connection", async () => {
+    const call = dial();
+    const { events } = pickUp(call);
+    const usage = { audioInSeconds: 3, audioOutSeconds: 4, tokens: { textIn: 1, textInCached: 0, audioIn: 2, audioInCached: 0, textOut: 0, audioOut: 5 } };
+    events.onReport({ resumeHandle: "memory", usage });
+    await seconds(16);
+    expect(server.beats.at(-1)).toMatchObject({ event: "beat", resumeHandle: "memory", usage });
+    expect(await events.renew()).toEqual({ token: "next", renewAfterSeconds: undefined });
+    events.onClosed("lost");
+    await seconds(2);
+    expect(server.beats.at(-1)).toMatchObject({ event: "close", usage });
+    pickUp(call);
+    await seconds(16);
+    expect(server.beats.at(-1)).not.toHaveProperty("usage");
+    expect(await events.renew()).toBeNull();
   });
 
   it("corrects its clock with the server's", async () => {

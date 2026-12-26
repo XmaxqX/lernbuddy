@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiError, json, readJson, requireConsent, respond } from "@/lib/api";
 import { MissingEnvError } from "@/lib/env";
 import { log } from "@/lib/log";
+import { limitRate } from "@/lib/rate-limit";
 import { LEARNING_MODES } from "@/lib/tutor/modes";
 import { startCall } from "@/lib/voice/session";
 
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   return respond(async () => {
     const user = await requireConsent();
     const body = await readJson(request, input);
+    await limitRate("call", user.id, request);
     try {
       return json(await startCall(user.id, body));
     } catch (error) {

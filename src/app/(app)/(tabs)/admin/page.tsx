@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { UsageTable } from "@/components/admin/usage-table";
+import { Withdrawals } from "@/components/admin/withdrawals";
 import { GrantForm } from "@/components/credits/grant-form";
 import { MarginList, MarginRow, Page, Section } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isAdmin, requireUser } from "@/lib/auth";
 import { usageOfLastDays } from "@/lib/data/usage";
+import { openWithdrawals } from "@/lib/legal/withdrawals";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +24,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim() : "";
-  const [t, credits, usage] = await Promise.all([getTranslations("admin"), getTranslations("credits"), usageOfLastDays(30)]);
+  const [t, credits, usage, withdrawals] = await Promise.all([
+    getTranslations("admin"),
+    getTranslations("credits"),
+    usageOfLastDays(30),
+    openWithdrawals(),
+  ]);
 
   let students: { id: string; email: string; display_name: string | null; balance: number }[] = [];
   if (query.length >= 2) {
@@ -33,6 +40,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <Page title={t("title")}>
+      {withdrawals.length > 0 ? (
+        <Section title={t("withdrawalsTitle", { count: withdrawals.length })}>
+          <Withdrawals list={withdrawals} />
+        </Section>
+      ) : null}
       <Section title={t("findTitle")}>
         <form className="flex gap-2">
           <Input type="search" name="q" defaultValue={query} aria-label={t("find")} placeholder={t("find")} minLength={2} required />

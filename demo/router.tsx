@@ -37,11 +37,14 @@ interface Route {
 const app = () => import("@/app/(app)/layout");
 const inTabs = [app, () => import("@/app/(app)/(tabs)/layout")];
 const inFocus = [app, () => import("@/app/(app)/(focus)/layout")];
+const legal = [() => import("@/app/(legal)/layout")];
 
 const ROUTES: Route[] = [
   { path: /^\/$/, page: () => import("@/app/page") },
   { path: /^\/login$/, page: () => import("@/app/login/page") },
-  { path: /^\/privacy$/, page: () => import("@/app/privacy/page") },
+  { path: /^\/impressum$/, page: () => import("@/app/(legal)/impressum/page"), layouts: legal },
+  { path: /^\/datenschutz$/, page: () => import("@/app/(legal)/datenschutz/page"), layouts: legal },
+  { path: /^\/agb$/, page: () => import("@/app/(legal)/agb/page"), layouts: legal },
   { path: /^\/welcome$/, page: () => import("@/app/welcome/page") },
   { path: /^\/home$/, page: () => import("@/app/(app)/(tabs)/home/page"), layouts: inTabs },
   { path: /^\/chat$/, page: () => import("@/app/(app)/(tabs)/chat/page"), layouts: inTabs },
@@ -65,7 +68,7 @@ export function loadEverything() {
   loadRoutes();
 }
 
-const PUBLIC = /^\/($|login$|privacy$)/;
+const PUBLIC = /^\/($|login$|impressum$|datenschutz$|agb$)/;
 const pathOf = (url: string) => url.split("?")[0];
 // After a reload, or with a link to a page inside the app, the sample student is signed in right away.
 session.signedIn = !PUBLIC.test(pathOf(currentUrl()));

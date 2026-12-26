@@ -65,7 +65,7 @@ export function LibraryView({ initialDocuments, subjects }: LibraryViewProps) {
   async function retry(document: LibraryDocument) {
     setDocuments((list) => list.map((item) => (item.id === document.id ? { ...item, status: "uploaded", problem: null } : item)));
     const response = await fetch(`/api/documents/${document.id}/retry`, { method: "POST" }).catch(() => null);
-    if (!response?.ok) toast.error(t("error_reading_failed"));
+    if (!response?.ok) toast.error(t(response?.status === 429 ? "retryLater" : "error_reading_failed"));
     void refresh();
   }
 

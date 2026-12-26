@@ -9,12 +9,12 @@ import { credits } from "./credits";
 import { errors } from "./errors";
 import { home } from "./home";
 import { landing } from "./landing";
+import { legal } from "./legal";
 import { library } from "./library";
 import { modes } from "./modes";
 import { nav } from "./nav";
 import { notes } from "./notes";
 import { plan } from "./plan";
-import { privacy } from "./privacy";
 import { session } from "./session";
 import { settings } from "./settings";
 import { welcome } from "./welcome";
@@ -30,12 +30,12 @@ export const namespaces = {
   errors,
   home,
   landing,
+  legal,
   library,
   modes,
   nav,
   notes,
   plan,
-  privacy,
   session,
   settings,
   welcome,

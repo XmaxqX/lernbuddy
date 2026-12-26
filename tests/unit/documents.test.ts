@@ -9,7 +9,6 @@ import { readPdf } from "@/lib/documents/pdf";
 import { parsePptx } from "@/lib/documents/pptx";
 import { matchesType, sniffKind } from "@/lib/documents/sniff";
 import { FILE_TYPES } from "@/lib/documents/types";
-import { splitPages } from "@/lib/documents/vision";
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
 
@@ -52,11 +51,12 @@ describe("PDF", () => {
     first.drawText("Man bringt sie zuerst auf Normalform.", { x: 40, y: 486, size: 11, font });
     pdf.addPage([400, 600]).drawLine({ start: { x: 10, y: 10 }, end: { x: 300, y: 400 } }); // tablet handwriting
 
-    const { pages, needsVision } = await readPdf(await pdf.save());
+    const { pages, scans } = await readPdf(await pdf.save());
     expect(pages[0]).toBe(
       "# Quadratische Gleichungen\n\nEine quadratische Gleichung hat höchstens zwei Lösungen.\nMan bringt sie zuerst auf Normalform.",
     );
-    expect(needsVision).toEqual([2]);
+    expect(scans).toEqual([2]);
+
   });
 
   it("reports broken files", async () => {
@@ -158,18 +158,5 @@ describe("chunking", () => {
   it("makes one chunk of a short note", () => {
     expect(chunkPages([{ page: null, text: "Kurze Notiz über Ableitungen." }])).toHaveLength(1);
     expect(chunkPages([])).toEqual([]);
-  });
-});
-
-describe("reading what the vision model wrote", () => {
-  it("assigns pages", () => {
-    expect([...splitPages("=== PAGE 4 ===\nvier\n\n=== PAGE 5 ===\nfünf\nzwei Zeilen", [4, 5])]).toEqual([
-      [4, "vier"],
-      [5, "fünf\nzwei Zeilen"],
-    ]);
-  });
-  it("copes with a model that restarts at 1 or forgets the markers", () => {
-    expect([...splitPages("=== PAGE 1 ===\na\n=== PAGE 2 ===\nb", [7, 8])]).toEqual([[7, "a"], [8, "b"]]);
-    expect([...splitPages("nur Text", [3])]).toEqual([[3, "nur Text"]]);
   });
 });

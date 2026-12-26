@@ -1,5 +1,6 @@
 import "server-only";
 
+import { deleteStripeCustomer } from "../billing/checkout";
 import { log } from "../log";
 import { createAdminClient } from "../supabase/admin";
 import { voiceProvider } from "../voice/provider";
@@ -30,6 +31,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   }
 
   await deleteCalls(userId);
+  await deleteStripeCustomer(userId);
 
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw new Error(error.message);

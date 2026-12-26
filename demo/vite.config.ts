@@ -14,10 +14,20 @@ const REPLACED: Record<string, string> = {
   "lib/supabase/admin.ts": path.join(here, "server/client.ts"),
   "lib/supabase/browser.ts": path.join(here, "server/client.ts"),
   "lib/ai/mock-model.ts": path.join(here, "server/tutor.ts"),
+  "lib/billing/enabled.ts": shim("billing.ts"),
+  "lib/billing/stripe.ts": shim("stripe.ts"),
+  "lib/documents/client-pdf.ts": shim("client-pdf.ts"),
   "lib/documents/docx.ts": shim("docx.ts"),
+  "lib/documents/first-bytes.ts": shim("first-bytes.ts"),
   "lib/documents/image.ts": shim("image.ts"),
+  "lib/documents/ocr.ts": shim("ocr.ts"),
+  "lib/documents/render.ts": shim("render.ts"),
   "lib/documents/vision.ts": shim("vision.ts"),
+  "lib/legal/imprint.ts": shim("imprint.ts"),
+  "lib/legal/privacy.ts": shim("privacy.ts"),
+  "lib/legal/processors.ts": shim("empty-processors.ts"),
   "lib/log.ts": shim("log.ts"),
+  "lib/mail.ts": shim("mail.ts"),
   "lib/upload.ts": shim("upload.ts"),
   "components/call/microphone.ts": shim("microphone.ts"),
 };
@@ -38,7 +48,6 @@ function replaceServerModules(): Plugin {
     transform(code, id) {
       // Every browser that can run the demo reads woff2.
       if (id.endsWith(".css")) return code.replace(/,\s*url\([^)]*\.(?:woff|ttf)\)\s*format\([^)]*\)/g, "");
-      if (id.endsWith("/src/app/privacy/page.tsx")) return code.replace('mock: "–"', 'mock: "Kilo Gateway (kilo.ai)"');
       // There is no server to load a fresh page from.
       return id.includes("/src/components/settings/") ? code.replaceAll("window.location.assign(", "globalThis.demoNavigate(") : null;
     },
@@ -84,7 +93,8 @@ export default defineConfig({
     "process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": JSON.stringify("demo"),
     "process.env.NEXT_PUBLIC_MIN_AGE": JSON.stringify("18"),
     "process.env.NEXT_PUBLIC_OPERATOR": JSON.stringify("Lernbuddy (Demo)"),
-    "process.env.NEXT_PUBLIC_CONTACT_EMAIL": JSON.stringify(""),
+    "process.env.NEXT_PUBLIC_OPERATOR_ADDRESS": JSON.stringify("nur eine Demo / only a demo"),
+    "process.env.NEXT_PUBLIC_CONTACT_EMAIL": JSON.stringify("demo@example.com"),
     "process.env.NODE_ENV": JSON.stringify("production"),
     "process.env": JSON.stringify(env),
   },

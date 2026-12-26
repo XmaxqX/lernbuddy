@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Thread } from "@/lib/chat/store";
 import type { ChatAttachment, ChatMessage, QuizScore } from "@/lib/chat/types";
@@ -43,13 +44,16 @@ interface ChatViewProps {
   documents: MaterialOption[];
   /** Server time of the page, to tell a fresh question from an old one. */
   now: number;
+  /** A new account: Cloudflare has a look before the first message. */
+  checkHuman: boolean;
 }
 
-export function ChatView({ thread, initialMessages, initialScore, subjects, documents: initialDocuments, now }: ChatViewProps) {
+export function ChatView({ thread, initialMessages, initialScore, subjects, documents: initialDocuments, now, checkHuman }: ChatViewProps) {
   const t = useTranslations("chat");
   const modes = useTranslations("modes");
   const common = useTranslations("common");
   const errors = useTranslations("errors");
+  const legal = useTranslations("legal");
   const router = useRouter();
   const [mode, setMode] = useState<LearningMode>(thread.mode);
   const [subjectId, setSubjectId] = useState(thread.subjectId);
@@ -58,7 +62,9 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, startDeleting] = useTransition();
   const [finishing, startFinishing] = useTransition();
-  const { messages, draft, status, score, send, retry, stop } = useChat({ threadId: thread.id, initialMessages, initialScore, now });
+  const human = useRef<TurnstileHandle>(null);
+  const takeHumanToken = useCallback(async () => (await human.current?.take()) ?? null, []);
+  const { messages, draft, status, score, send, retry, stop } = useChat({ threadId: thread.id, initialMessages, initialScore, now, takeHumanToken });
 
   const chooseDocuments = useCallback(
     (ids: string[]) => {
@@ -215,10 +221,10 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
         })}
         {draft ? <Markdown text={draft} /> : null}
         {status === "waiting" && !draft ? <Thinking label={t("thinking")} /> : null}
-        {status === "failed" || status === "limit" ? (
+        {status !== "idle" && status !== "waiting" && status !== "streaming" ? (
           <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-redpen-soft px-4 py-3">
-            <p className="text-redpen">{status === "limit" ? t("limit") : t("failed")}</p>
-            {status === "failed" ? (
+            <p className="text-redpen">{t(status)}</p>
+            {status !== "limit" ? (
               <Button variant="outline" size="sm" onClick={() => retry(mode)}>
                 {t("askAgain")}
               </Button>
@@ -229,6 +235,7 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
 
       <div className="sticky bottom-0 border-t bg-background pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto w-full max-w-3xl px-3 py-2.5 md:px-4">
+          {checkHuman ? <Turnstile ref={human} action="first-message" /> : null}
           <Composer
             onSend={submit}
             onDocuments={material.attach}
@@ -243,6 +250,7 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
               </>
             }
           />
+          <p className="mt-1.5 text-center text-xs text-muted-foreground">{legal("aiNote")}</p>
         </div>
       </div>
 

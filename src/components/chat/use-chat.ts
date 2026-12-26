@@ -5,13 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatAttachment, ChatEvent, ChatMessage, QuizScore } from "@/lib/chat/types";
 import type { LearningMode } from "@/lib/tutor/modes";
 
-export type ChatStatus = "idle" | "waiting" | "streaming" | "failed" | "limit";
+type Refusal = "failed" | "limit" | "tooFast" | "human" | "busy";
+export type ChatStatus = "idle" | "waiting" | "streaming" | Refusal;
 
 interface UseChatInput {
   threadId: string;
   initialMessages: ChatMessage[];
   initialScore: QuizScore;
   now: number;
+  /** Proof that a person is typing. Null once the server doesn't need it any more. */
+  takeHumanToken?: () => Promise<string | null>;
 }
 
 interface Question {
@@ -26,7 +29,7 @@ const RECENT_MS = 150_000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Sends questions, reads the streamed answer and catches up after dropped connections. */
-export function useChat({ threadId, initialMessages, initialScore, now }: UseChatInput) {
+export function useChat({ threadId, initialMessages, initialScore, now, takeHumanToken }: UseChatInput) {
   const last = initialMessages.at(-1);
   const unanswered = last?.role === "student" ? last : null;
   const [messages, setMessages] = useState(initialMessages);
@@ -38,6 +41,7 @@ export function useChat({ threadId, initialMessages, initialScore, now }: UseCha
   );
   const run = useRef(0);
   const abort = useRef<AbortController | null>(null);
+  const askedBefore = useRef(false);
 
   /** The server finishes answers even without us. Look whether this one is there. */
   const catchUp = useCallback(
@@ -85,9 +89,11 @@ export function useChat({ threadId, initialMessages, initialScore, now }: UseCha
       setDraft("");
       setStatus("waiting");
 
-      let failure: "failed" | "limit" | "connection" | null = null;
+      let failure: Refusal | "connection" | null = null;
       let finished = false;
       try {
+        const humanToken = askedBefore.current ? null : ((await takeHumanToken?.()) ?? null);
+        if (run.current !== token) return;
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -100,11 +106,14 @@ export function useChat({ threadId, initialMessages, initialScore, now }: UseCha
             attachments: question.attachments.map(({ path, name }) => ({ path, name })),
             mode: question.mode,
             answerSeconds: question.answerSeconds,
+            humanToken,
           }),
         });
         if (!response.ok || !response.body) {
-          failure = response.status === 429 ? "limit" : "failed";
+          const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+          failure = error === "limit" || error === "tooFast" || error === "human" ? error : "failed";
         } else {
+          askedBefore.current = true;
           for await (const event of readEvents(response.body)) {
             if (run.current !== token) return;
             if (event.type === "text") {
@@ -135,9 +144,9 @@ export function useChat({ threadId, initialMessages, initialScore, now }: UseCha
         failure = "failed";
       }
       setDraft("");
-      setStatus(failure === "limit" ? "limit" : "failed");
+      setStatus(failure);
     },
-    [catchUp, threadId],
+    [catchUp, takeHumanToken, threadId],
   );
 
   const send = useCallback(

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { LegalFooter } from "./legal-footer";
 import { BottomNav, SideNav } from "./nav";
 import { LogoMark, Wordmark } from "./wordmark";
 
@@ -52,6 +53,7 @@ export async function AppFrame({ children, admin, focus = false, status }: AppFr
         )}
         <main id="content" tabIndex={-1} className={cn("flex flex-1 flex-col outline-none", !focus && "pb-20 md:pb-0")}>
           {children}
+          {focus ? null : <LegalFooter className="mt-auto max-w-3xl md:px-8" />}
         </main>
         {focus ? null : <BottomNav />}
       </div>

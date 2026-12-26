@@ -6,9 +6,7 @@ import { z } from "zod";
 
 import { requireEnv, serverEnv } from "../env";
 import { log } from "../log";
-import { MODE_PROMPTS } from "../tutor/modes";
-import { describeMaterial, describeStudent } from "../tutor/prompt";
-import type { AgentVariables } from "./agent";
+import { type AgentVariables, describeCall } from "./agent";
 import { isCue } from "./cues";
 import type { ProviderCall, VoiceProvider } from "./provider";
 import { signSessionToken } from "./session-token";
@@ -45,23 +43,13 @@ export function createElevenLabsProvider(): VoiceProvider {
 
   return {
     id: "elevenlabs",
+    reportsCalls: true,
 
     async connect(briefing) {
       const response = await call(`/v1/convai/conversation/token?${new URLSearchParams({ agent_id: agentId })}`);
       const { token, conversation_id } = tokenSchema.parse(await response.json());
-      const { name, instructions } = MODE_PROMPTS[briefing.mode];
       const variables: AgentVariables = {
-        greeting: briefing.greeting,
-        language: briefing.language === "de" ? "German" : "English",
-        mode_name: name,
-        mode_instructions: instructions,
-        student: describeStudent({ ...briefing.student, language: briefing.language }),
-        knowledge_profile: briefing.student.knowledgeSummary || "Nothing yet. This is one of the first sessions.",
-        material: [briefing.topic ? `Topic for this call: ${briefing.topic}` : null, describeMaterial(briefing.material, true)]
-          .filter(Boolean)
-          .join("\n"),
-        earlier_in_this_call: briefing.earlier || "Nothing, the call has just started.",
-        remaining_minutes: Math.max(1, Math.round(briefing.remainingSeconds / 60)),
+        ...describeCall(briefing),
         secret__session_token: signSessionToken(briefing.sessionId, TOOL_TOKEN_SECONDS),
       };
       return { conversationId: conversation_id, token, variables, region: regionOf(baseUrl) };

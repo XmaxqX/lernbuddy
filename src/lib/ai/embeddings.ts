@@ -20,17 +20,22 @@ export interface EmbeddingResult {
   model: string;
 }
 
+/** Somebody is waiting for the answer to a question, so it gets one short try. Search by words still works without it. */
+const QUERY_LIMITS = () => ({ maxRetries: 0, abortSignal: AbortSignal.timeout(4_000) });
+
 /** Documents and questions are embedded slightly differently; `purpose` says which one it is. */
 export async function embedTexts(inputs: EmbeddingInput[], purpose: "document" | "query"): Promise<EmbeddingResult> {
   const provider = serverEnv().EMBEDDING_PROVIDER;
   const model = EMBEDDING_MODELS[provider];
   if (inputs.length === 0) return { vectors: [], tokens: 0, provider, model };
+  const limits = purpose === "query" ? QUERY_LIMITS() : {};
 
   if (provider === "mock") {
     return { vectors: inputs.map((input) => mockVector(`${input.title ?? ""} ${input.text}`)), tokens: 0, provider, model };
   }
 
   if (provider === "gemini") {
+    if (serverEnv().EU_MINOR_SAFE) throw new Error("EU_MINOR_SAFE rules out Gemini. Set EMBEDDING_PROVIDER=mistral.");
     // gemini-embedding-2 takes the task as part of the text, see ai.google.dev/gemini-api/docs/embeddings
     const { embeddings, responses } = await embedMany({
       model: createGoogle({ apiKey: requireEnv("GEMINI_API_KEY") }).embeddingModel(model),
@@ -41,6 +46,7 @@ export async function embedTexts(inputs: EmbeddingInput[], purpose: "document" |
       ),
       dimensions: EMBEDDING_DIMENSIONS,
       maxParallelCalls: 4,
+      ...limits,
     });
     return { vectors: checked(embeddings), tokens: geminiTokens(responses), provider, model };
   }
@@ -50,7 +56,7 @@ export async function embedTexts(inputs: EmbeddingInput[], purpose: "document" |
   const vectors: number[][] = [];
   let tokens = 0;
   for (const batch of batchesBySize(inputs.map((input) => (input.title ? `${input.title}\n${input.text}` : input.text)), 30_000)) {
-    const { embeddings, usage } = await embedMany({ model: embedder, values: batch });
+    const { embeddings, usage } = await embedMany({ model: embedder, values: batch, ...limits });
     vectors.push(...embeddings);
     tokens += usage.tokens || 0;
   }

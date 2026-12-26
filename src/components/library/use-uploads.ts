@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { useCallback, useState } from "react";
 
+import { fileExtension } from "@/lib/documents/types";
 import { friendlyName, uploadToStorage, UploadError } from "@/lib/upload";
 
 export interface PendingUpload {
@@ -28,17 +29,24 @@ export function useUploads(onRegistered: (documentId: string) => void) {
     async (files: Iterable<File>, subjectId: string | null = null) => {
       const queue = [...files].map((file) => ({ id: crypto.randomUUID(), file, name: friendlyName(file, locale) }));
       setUploads((list) => [...queue.map(({ id, name }) => ({ id, name, percent: 0, error: null })), ...list]);
-      for (const { id, file, name } of queue) {
+      for (const [index, { id, file, name }] of queue.entries()) {
         try {
-          const path = await uploadToStorage(file, { folder: "documents", onProgress: (percent) => patch(id, { percent }) });
+          const [path, text] = await Promise.all([
+            uploadToStorage(file, { folder: "documents", onProgress: (percent) => patch(id, { percent }) }),
+            fileExtension(file.name) === "pdf" ? import("@/lib/documents/client-pdf").then(({ readTextLayer }) => readTextLayer(file)) : null,
+          ]);
           const response = await fetch("/api/documents", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ path, name, subjectId }),
+            body: JSON.stringify({ path, name, subjectId, text }),
           });
           const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
           if (!response.ok || !body.id) {
-            patch(id, { error: body.error ?? "upload" });
+            const error = body.error ?? "upload";
+            // Too many for now: then the others don't have to be sent at all.
+            const refused = error === "tooFast" || error === "limit" ? queue.slice(index) : [queue[index]];
+            for (const item of refused) patch(item.id, { error });
+            if (refused.length > 1) return;
             continue;
           }
           dismiss(id);

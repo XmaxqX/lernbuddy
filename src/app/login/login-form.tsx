@@ -2,15 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/browser";
 
-type Problem = "errorInvalidEmail" | "errorSend" | "errorRate" | "errorCode" | "errorLink" | "errorGoogle";
+type Problem = "errorInvalidEmail" | "errorSend" | "errorRate" | "errorHuman" | "errorCode" | "errorLink" | "errorGoogle";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -28,6 +29,7 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const human = useRef<TurnstileHandle>(null);
   const [problem, setProblem] = useState<Problem | null>(
     initialError === "link" ? "errorLink" : initialError === "google" ? "errorGoogle" : null,
   );
@@ -39,20 +41,34 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
     callback.searchParams.set("next", next);
     const { error } = await createClient().auth.signInWithOtp({
       email: address,
-      options: { emailRedirectTo: callback.toString(), shouldCreateUser: true },
+      options: {
+        emailRedirectTo: callback.toString(),
+        shouldCreateUser: true,
+        // Supabase checks it, see "Attack protection" in its dashboard. So nobody can go around our page.
+        captchaToken: (await human.current?.take()) ?? undefined,
+      },
     });
     setBusy(false);
     if (error) {
-      setProblem(error.status === 429 ? "errorRate" : error.code === "email_address_invalid" ? "errorInvalidEmail" : "errorSend");
+      setProblem(
+        error.status === 429
+          ? "errorRate"
+          : error.code === "captcha_failed"
+            ? "errorHuman"
+            : error.code === "email_address_invalid"
+              ? "errorInvalidEmail"
+              : "errorSend",
+      );
       return false;
     }
     setSentTo(address);
     return true;
   }
 
-  async function onSendSubmit(event: FormEvent) {
+  async function onSendSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const address = email.trim().toLowerCase();
+    const address = String(new FormData(event.currentTarget).get("email")).trim().toLowerCase();
+    setEmail(address);
     if (!EMAIL.test(address)) {
       setProblem("errorInvalidEmail");
       return;
@@ -112,7 +128,8 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
-            maxLength={8}
+            // Supabase can be set to send 6 to 10 digits.
+            maxLength={10}
             value={code}
             onChange={(event) => setCode(event.target.value)}
             aria-invalid={problem === "errorCode"}
@@ -121,6 +138,7 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
           />
         </div>
         {alert}
+        <Turnstile ref={human} action="login" />
         <Button type="submit" disabled={busy || code.replace(/\D/g, "").length < 6}>
           {busy ? t("verifying") : t("verify")}
         </Button>
@@ -160,7 +178,8 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
         <p className="mt-3 leading-relaxed">{t("intro")}</p>
       </div>
       {alert}
-      <form onSubmit={onSendSubmit} className="flex flex-col gap-4" noValidate>
+      {/* post: tapped before the scripts are there, the address must not end up in the URL. */}
+      <form method="post" onSubmit={onSendSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">{t("email")}</Label>
           <Input
@@ -170,12 +189,13 @@ export function LoginForm({ next, initialError, google }: LoginFormProps) {
             inputMode="email"
             autoComplete="email"
             placeholder={t("emailPlaceholder")}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            // Not controlled by React, which would empty it if somebody typed faster than the page loads.
+            defaultValue={email}
             aria-invalid={problem === "errorInvalidEmail"}
             aria-describedby={problem ? "login-problem" : undefined}
           />
         </div>
+        <Turnstile ref={human} action="login" />
         <Button type="submit" disabled={busy}>
           {busy ? t("sending") : t("send")}
         </Button>

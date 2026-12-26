@@ -63,7 +63,7 @@ export default async function SettingsPage() {
             <p className="mt-1 mb-3 leading-relaxed">{t("deleteBody")}</p>
             <DeleteAccount />
           </div>
-          <Link href="/privacy" className="inline-flex min-h-11 items-center self-start text-primary underline underline-offset-4">
+          <Link href="/datenschutz" className="inline-flex min-h-11 items-center self-start text-primary underline underline-offset-4">
             {t("privacy")}
           </Link>
         </div>

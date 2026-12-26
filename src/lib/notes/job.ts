@@ -3,7 +3,7 @@ import "server-only";
 import { generateText, Output } from "ai";
 
 import { tutorAi } from "../ai/provider";
-import { recordUsage } from "../ai/usage";
+import { recordAnswer } from "../ai/usage";
 import type { Job, JobHandler } from "../jobs/queue";
 import { log } from "../log";
 import { createAdminClient } from "../supabase/admin";
@@ -49,7 +49,7 @@ export const notesHandler: JobHandler = {
       .map((note, index) => ({ ref: `N${index + 1}`, id: note.id, topic: note.topic, type: note.type as OpenNote["type"], content: note.content }));
 
     const ai = tutorAi();
-    const { output: analysis, usage } = await generateText({
+    const { output: analysis, steps } = await generateText({
       model: ai.fast.model,
       instructions: ANALYSIS_INSTRUCTIONS,
       prompt: buildAnalysisPrompt({
@@ -74,15 +74,7 @@ export const notesHandler: JobHandler = {
       maxRetries: 2,
       timeout: { totalMs: 170_000 },
     });
-    await recordUsage({
-      userId: summary.user_id,
-      kind: "notes",
-      provider: ai.provider,
-      model: ai.fast.id,
-      refId: summary.id,
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-    });
+    await recordAnswer({ userId: summary.user_id, kind: "notes", refId: summary.id }, { provider: ai.provider, id: ai.fast.id }, steps);
 
     const refs = new Map(openNotes.map((note) => [note.ref, note.id]));
     const ids = (list: string[]) => list.flatMap((ref) => refs.get(ref.trim()) ?? []);

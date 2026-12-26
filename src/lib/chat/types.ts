@@ -28,4 +28,4 @@ export type ChatEvent =
   | { type: "text"; delta: string }
   | { type: "score"; score: QuizScore }
   | { type: "done"; message: ChatMessage }
-  | { type: "error"; code: "limit" | "failed" };
+  | { type: "error"; code: "limit" | "failed" | "busy" };

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { ApiError } from "../api";
 import { log } from "../log";
 import { createAdminClient } from "../supabase/admin";
 import { pageLabel } from "../tutor/citations";
@@ -43,12 +44,12 @@ const tools: Record<AgentToolName, Tool> = {
     };
   },
 
-  async get_study_notes(session, input) {
+  async read_notes(session, input) {
     const { topic } = z.object({ topic: z.string().max(200).nullish() }).parse(input);
     return { notes: await lookUpNotes(session.user_id, topic) };
   },
 
-  async update_study_plan(session, input) {
+  async save_plan(session, input) {
     const result = await savePlanningUpdate(session.user_id, planningUpdateSchema.parse(input), "student");
     return { result: result.message };
   },
@@ -65,9 +66,11 @@ export function isVoiceTool(name: string): name is AgentToolName {
   return Object.hasOwn(tools, name);
 }
 
-export async function runVoiceTool(name: AgentToolName, sessionId: string, input: unknown): Promise<Record<string, unknown>> {
+/** `userId`, if given, has to be the student whose call it is. */
+export async function runVoiceTool(name: AgentToolName, sessionId: string, input: unknown, userId?: string): Promise<Record<string, unknown>> {
   const { data: session, error } = await createAdminClient().from("voice_sessions").select("*").eq("id", sessionId).maybeSingle();
   if (error) throw new Error(error.message);
+  if (userId && session && session.user_id !== userId) throw new ApiError("notFound", 404);
   if (!session || !isOpen(session.status)) {
     return { error: "The time of this call is over. Say goodbye in one sentence and call end_call." };
   }

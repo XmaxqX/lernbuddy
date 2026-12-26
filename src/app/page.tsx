@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { MarginDemo } from "@/components/landing/margin-demo";
 import { LanguageSwitch } from "@/components/shell/language-switch";
+import { LegalFooter } from "@/components/shell/legal-footer";
 import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
 
@@ -53,12 +54,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
         </dl>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t px-4 py-5 text-sm text-muted-foreground">
-        <p>{t("aiNote")}</p>
-        <Link href="/privacy" className="py-2 underline underline-offset-4">
-          {t("privacy")}
-        </Link>
-      </footer>
+      <LegalFooter className="max-w-3xl" />
     </>
   );
 }
