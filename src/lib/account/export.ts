@@ -86,7 +86,10 @@ async function writeZip(userId: string, email: string | null, out: WritableStrea
     const { data: profile, error } = await admin.from("profiles").select("*").eq("id", userId).single();
     if (error) throw new Error(error.message);
     const tables = Object.fromEntries(await Promise.all(EXPORTED_TABLES.map(async (table) => [table, await readAll(table, userId)] as const)));
-    const json = JSON.stringify({ exported_at: new Date().toISOString(), email, profile, ...tables }, null, 2);
+    // Withdrawals outlive the account, so they only know the order they are about.
+    const orders = tables.purchases.map((order) => String(order.id));
+    const { data: withdrawals } = await admin.from("withdrawals").select("*").in("purchase_id", orders);
+    const json = JSON.stringify({ exported_at: new Date().toISOString(), email, profile, ...tables, withdrawals: withdrawals ?? [] }, null, 2);
     await add(new ZipDeflate("data.json", { level: 6 }), new TextEncoder().encode(json));
 
     const name = uniqueNames();

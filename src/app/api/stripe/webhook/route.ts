@@ -3,7 +3,8 @@ import type Stripe from "stripe";
 
 import { json, respond } from "@/lib/api";
 import { sendReceipt } from "@/lib/billing/receipt";
-import { billingEnabled, stripe } from "@/lib/billing/stripe";
+import { billingEnabled } from "@/lib/billing/enabled";
+import { stripe } from "@/lib/billing/stripe";
 import { handleStripeEvent } from "@/lib/billing/webhook";
 import { requireEnv } from "@/lib/env";
 import { log } from "@/lib/log";

@@ -9,11 +9,12 @@ import { OrderStatus } from "@/components/credits/order-status";
 import { MarginList, MarginRow, Page, Section } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { billingEnabled, stubPurchases } from "@/lib/billing/stripe";
+import { billingEnabled, stubPurchases } from "@/lib/billing/enabled";
 import { CREDIT_PACKS } from "@/lib/credit-packs";
 import { getBalance } from "@/lib/credits";
 import { publicEnv } from "@/lib/public-env";
 import { createClient } from "@/lib/supabase/server";
+import { callsEnabled } from "@/lib/voice/provider";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("credits");
@@ -44,7 +45,9 @@ export default async function CreditsPage({ searchParams }: PageProps<"/credits"
     <Page title={t("balance", { count: balance })} intro={t("explain")}>
       {order ? <OrderStatus order={order} /> : null}
       <Section title={t("buyTitle")}>
-        {billing ? (
+        {!callsEnabled() ? (
+          <p className="leading-relaxed">{t("buyCallsOff")}</p>
+        ) : billing ? (
           <BuyCredits />
         ) : stubPurchases() ? (
           <>

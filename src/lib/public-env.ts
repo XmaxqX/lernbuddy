@@ -8,6 +8,9 @@ export const publicEnv = {
   minAge: Number.parseInt(process.env.NEXT_PUBLIC_MIN_AGE ?? "18", 10) || 18,
   operator: process.env.NEXT_PUBLIC_OPERATOR ?? "",
   operatorAddress: process.env.NEXT_PUBLIC_OPERATOR_ADDRESS ?? "",
+  /** More lines for the imprint, separated by "|". */
+  operatorDetails: process.env.NEXT_PUBLIC_OPERATOR_DETAILS ?? "",
   uidNumber: process.env.NEXT_PUBLIC_UID_NUMBER ?? "",
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
+  contactPhone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",
 } as const;

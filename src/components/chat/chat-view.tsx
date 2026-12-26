@@ -53,6 +53,7 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
   const modes = useTranslations("modes");
   const common = useTranslations("common");
   const errors = useTranslations("errors");
+  const legal = useTranslations("legal");
   const router = useRouter();
   const [mode, setMode] = useState<LearningMode>(thread.mode);
   const [subjectId, setSubjectId] = useState(thread.subjectId);
@@ -249,6 +250,7 @@ export function ChatView({ thread, initialMessages, initialScore, subjects, docu
               </>
             }
           />
+          <p className="mt-1.5 text-center text-xs text-muted-foreground">{legal("aiNote")}</p>
         </div>
       </div>
 

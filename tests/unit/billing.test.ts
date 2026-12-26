@@ -10,17 +10,18 @@ const ORDER = "0b7f7c1e-3f0a-4b57-9a53-6d2f1c1f0001";
 interface Row {
   [column: string]: unknown;
 }
-/** The two tables billing works with, and the ledger as a list. */
+/** The tables billing works with, and the ledger as a list. */
 const store = vi.hoisted(() => ({
   purchases: [] as Row[],
   billing_customers: [] as Row[],
+  withdrawals: [] as Row[],
   ledger: new Map<string, number>(),
   failNextUpdate: false,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    from: (table: "purchases" | "billing_customers") => {
+    from: (table: "purchases" | "billing_customers" | "withdrawals") => {
       const filters: [string, unknown][] = [];
       let change: Row | null = null;
       const matching = () => store[table].filter((row) => filters.every(([column, value]) => row[column] === value));
@@ -30,6 +31,7 @@ vi.mock("@/lib/supabase/admin", () => ({
           filters.push([column, value]);
           return query;
         },
+        is: (column: string, value: unknown) => query.eq(column, value),
         update: (values: Row) => {
           change = values;
           return query;
@@ -78,6 +80,7 @@ beforeEach(() => {
     { id: ORDER, user_id: "u1", order_number: "LB-1", credits: 5, amount_cents: 1999, currency: "eur", status: "open", refunded_credits: 0 },
   ];
   store.billing_customers = [];
+  store.withdrawals = [];
   store.ledger = new Map();
   store.failNextUpdate = false;
   for (const level of ["log", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation(() => {});
@@ -172,6 +175,16 @@ describe("Stripe's messages", () => {
     await handleStripeEvent(refund(1999, "evt_r2"));
     expect(balance()).toBe(0);
     expect(store.purchases[0]).toMatchObject({ status: "refunded", refunded_credits: 5 });
+  });
+
+  it("settle the withdrawal the refund was for, and no other", async () => {
+    await handleStripeEvent(event("checkout.session.completed", session()));
+    store.withdrawals = [
+      { id: "w1", purchase_id: ORDER, handled_at: null },
+      { id: "w2", purchase_id: "another order", handled_at: null },
+    ];
+    await handleStripeEvent(event("charge.refunded", { payment_intent: "pi_1", amount: 1999, amount_refunded: 1999 }, "evt_r9"));
+    expect(store.withdrawals.map(({ handled_at }) => handled_at !== null)).toEqual([true, false]);
   });
 
   it("never push the balance below zero", async () => {

@@ -3,9 +3,10 @@ import { z } from "zod";
 
 import { ApiError, json, readJson, requireConsent, respond } from "@/lib/api";
 import { openCheckout } from "@/lib/billing/checkout";
-import { billingEnabled } from "@/lib/billing/stripe";
+import { billingEnabled } from "@/lib/billing/enabled";
 import { CREDIT_PACKS } from "@/lib/credit-packs";
 import { limitRate } from "@/lib/rate-limit";
+import { callsEnabled } from "@/lib/voice/provider";
 
 const input = z.object({
   credits: z.number().refine((n) => CREDIT_PACKS.some((pack) => pack.credits === n)),
@@ -17,7 +18,7 @@ const input = z.object({
 export async function POST(request: Request) {
   return respond(async () => {
     const user = await requireConsent();
-    if (!billingEnabled()) throw new ApiError("billingOff", 503);
+    if (!billingEnabled() || !callsEnabled()) throw new ApiError("billingOff", 503);
     const { credits } = await readJson(request, input);
     await limitRate("checkout", user.id, request);
     const [locale, t] = await Promise.all([getLocale(), getTranslations("credits")]);

@@ -69,7 +69,7 @@ Produkt: ${what} für Lernbuddy. Ein Credit ist ein Anruf mit dem KI-Tutor bis 6
 Gesamtpreis: ${price}
 Verkäufer: ${operatorLine()}
 
-Du hast am ${when(order.early_start_at)} verlangt, dass du die Credits sofort nutzen kannst, also schon vor dem Ende der Rücktrittsfrist. Trittst du danach zurück, bezahlst du die Anrufe, die du schon gemacht hast. Sind alle Credits verbraucht, kannst du nicht mehr zurücktreten.
+Du hast am ${when(order.early_start_at)} verlangt, dass du die Credits sofort nutzen kannst, also schon vor dem Ende der Widerrufsfrist. Widerrufst du danach, bezahlst du die Anrufe, die du schon gemacht hast. Sind alle Credits verbraucht, kannst du nicht mehr widerrufen.
 
 AGB: ${publicEnv.appUrl}/agb
 

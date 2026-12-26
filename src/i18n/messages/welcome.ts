@@ -22,6 +22,7 @@ export const welcome = defineMessages({
     consentTranscripts: "Ich bin einverstanden, dass meine Chats und Anrufe mitgeschrieben werden.",
     consentMore: "Datenschutzerklärung",
     consentContinue: "Weiter",
+    consentTerms: "Mit „Weiter“ nimmst du die <terms>AGB</terms> an.",
 
     aboutTitle: "Wer bist du?",
     name: "Wie heißt du?",
@@ -69,6 +70,7 @@ export const welcome = defineMessages({
     consentTranscripts: "I agree that my chats and calls are transcribed.",
     consentMore: "Privacy policy",
     consentContinue: "Continue",
+    consentTerms: "With “Continue” you accept the <terms>terms of use</terms>.",
 
     aboutTitle: "Who are you?",
     name: "What's your name?",

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 interface OrderStatusProps {
   order: { orderNumber: string; credits: number; status: "open" | "paid" | "failed" };
 }
@@ -29,7 +31,7 @@ export function OrderStatus({ order }: OrderStatusProps) {
   }, [router, waiting]);
 
   return (
-    <div role="status" className={order.status === "failed" ? "rounded-lg bg-redpen-soft px-4 py-3.5" : "rounded-lg bg-marker px-4 py-3.5"}>
+    <div role="status" className={cn("mt-5 rounded-lg px-4 py-3.5", order.status === "failed" ? "bg-redpen-soft" : "bg-marker")}>
       <p className="font-heading text-lg font-semibold">{t(waiting ? "waitingTitle" : order.status === "paid" ? "paidTitle" : "failedTitle")}</p>
       <p className="mt-0.5 leading-relaxed">
         {waiting

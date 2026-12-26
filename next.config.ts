@@ -48,6 +48,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    return [{ source: "/privacy", destination: "/datenschutz", permanent: true }];
+  },
 };
 
 export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);

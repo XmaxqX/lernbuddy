@@ -25,8 +25,6 @@ export const auth = defineMessages({
     errorCode: "Der Code stimmt nicht oder ist abgelaufen. Hol dir einen neuen.",
     errorLink: "Dieser Link ist abgelaufen oder wurde schon benutzt. Hol dir einen neuen Code.",
     errorGoogle: "Die Anmeldung mit Google hat nicht geklappt. Versuche es nochmal oder nimm deine E-Mail-Adresse.",
-    privacyNote: "Mehr dazu, was mit deinen Daten passiert:",
-    privacyLink: "Datenschutz",
   },
   en: {
     title: "Sign in",
@@ -52,7 +50,5 @@ export const auth = defineMessages({
     errorCode: "That code is wrong or has expired. Request a new one.",
     errorLink: "This link has expired or was already used. Request a new code.",
     errorGoogle: "Signing in with Google didn't work. Try again or use your email address.",
-    privacyNote: "What happens with your data:",
-    privacyLink: "Privacy",
   },
 });

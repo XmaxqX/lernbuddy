@@ -2,6 +2,7 @@ import { json, respond } from "@/lib/api";
 import { removeForgottenUploads } from "@/lib/documents/forgotten";
 import { serverEnv } from "@/lib/env";
 import { runJobs } from "@/lib/jobs/queue";
+import { forgetOldWithdrawals } from "@/lib/legal/withdrawals";
 import { noteForgottenSessions } from "@/lib/notes/sessions";
 import { forgetOldHits } from "@/lib/rate-limit";
 import { sameSecret } from "@/lib/secrets";
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     const calls = await sweepCalls();
     const sessions = await noteForgottenSessions();
     const files = await removeForgottenUploads();
-    await forgetOldHits();
+    await Promise.all([forgetOldHits(), forgetOldWithdrawals()]);
     const deadline = Date.now() + 200_000;
     let jobs = 0;
     for (let ran = await runJobs(); ran > 0 && Date.now() < deadline; ran = await runJobs()) jobs += ran;

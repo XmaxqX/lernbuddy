@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { OpenCall } from "@/components/call/open-call";
 import { PreCall } from "@/components/call/pre-call";
-import { Page } from "@/components/shell/page";
+import { EmptyPage, Page } from "@/components/shell/page";
+import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { getBalance } from "@/lib/credits";
 import { listDocuments } from "@/lib/data/documents";
@@ -12,7 +14,9 @@ import { getProfile } from "@/lib/data/profile";
 import { listSubjects } from "@/lib/data/subjects";
 import { serverEnv } from "@/lib/env";
 import { isLearningMode } from "@/lib/tutor/modes";
+import { callsEnabled } from "@/lib/voice/provider";
 import { getOpenCall } from "@/lib/voice/session";
+import type { VoiceProviderId } from "@/lib/voice/types";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("call");
@@ -43,6 +47,17 @@ export default async function PreCallPage({ searchParams }: PageProps<"/call">) 
     <Page title={t("title")} intro={t("intro")}>
       {open ? (
         <OpenCall call={open} />
+      ) : !callsEnabled() ? (
+        <EmptyPage
+          title={t("offTitle")}
+          action={
+            <Button asChild>
+              <Link href="/chat">{t("chatInstead")}</Link>
+            </Button>
+          }
+        >
+          {t("offBody")}
+        </EmptyPage>
       ) : (
         <PreCall
           key={JSON.stringify(params)}
@@ -54,7 +69,7 @@ export default async function PreCallPage({ searchParams }: PageProps<"/call">) 
           subjects={subjects}
           documents={ready.map(({ id, name, topic, subjectId }) => ({ id, name, topic, subjectId }))}
           balance={balance}
-          demo={serverEnv().VOICE_PROVIDER === "mock"}
+          provider={serverEnv().VOICE_PROVIDER as VoiceProviderId}
         />
       )}
     </Page>

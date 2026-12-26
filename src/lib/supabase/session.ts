@@ -3,7 +3,18 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { publicEnv } from "../public-env";
 
-const PUBLIC_PATHS = ["/", "/login", "/privacy", "/offline", "/manifest.webmanifest"];
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/impressum",
+  "/datenschutz",
+  "/agb",
+  "/widerruf",
+  "/offline",
+  "/manifest.webmanifest",
+  "/robots.txt",
+  "/sitemap.xml",
+];
 const PUBLIC_PREFIXES = ["/auth/"];
 
 function isPublic(pathname: string) {

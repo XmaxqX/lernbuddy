@@ -2,7 +2,7 @@ import { getLocale } from "next-intl/server";
 
 import { ApiError, json, requireApiUser, respond } from "@/lib/api";
 import { openPortal } from "@/lib/billing/checkout";
-import { billingEnabled } from "@/lib/billing/stripe";
+import { billingEnabled } from "@/lib/billing/enabled";
 import { limitRate } from "@/lib/rate-limit";
 
 /** Stripe's page with the student's invoices and payment details. */

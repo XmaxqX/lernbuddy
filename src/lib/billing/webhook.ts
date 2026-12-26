@@ -100,6 +100,8 @@ async function refunded(eventId: string, charge: Stripe.Charge): Promise<void> {
     .update({ refunded_credits: Math.max(total, order.refunded_credits), status: charge.amount_refunded >= charge.amount ? "refunded" : "partly_refunded" })
     .eq("id", order.id);
   if (updateError) throw new Error(updateError.message);
+  // If this was because of a withdrawal, it is dealt with.
+  await admin.from("withdrawals").update({ handled_at: new Date().toISOString() }).eq("purchase_id", order.id).is("handled_at", null);
   log.info("billing.refunded", { userId: order.user_id, orderNumber: order.order_number, credits: taken });
 }
 

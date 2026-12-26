@@ -1,6 +1,6 @@
 import "server-only";
 
-import { serverEnv } from "../env";
+import { MissingEnvError, serverEnv } from "../env";
 import type { MaterialContext, StudentContext } from "../tutor/prompt";
 import type { LearningMode } from "../tutor/modes";
 import { createElevenLabsProvider } from "./elevenlabs";
@@ -56,8 +56,12 @@ export interface VoiceProvider {
   deleteCall(conversationId: string): Promise<void>;
 }
 
+/** False stops new calls and the sale of credits. Calls that are running go on. */
+export const callsEnabled = () => serverEnv().VOICE_PROVIDER !== "off";
+
 /** Throws if the provider isn't configured, so it is called before a credit is touched. */
 export function voiceProvider(id: string = serverEnv().VOICE_PROVIDER): VoiceProvider {
+  if (id === "off") throw new MissingEnvError("VOICE_PROVIDER");
   if (id === "mock") return mockProvider;
   return id === "elevenlabs" ? createElevenLabsProvider() : createGeminiLiveProvider();
 }

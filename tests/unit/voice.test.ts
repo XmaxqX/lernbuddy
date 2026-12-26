@@ -11,6 +11,17 @@ import { readSessionToken, signSessionToken } from "@/lib/voice/session-token";
 
 beforeAll(() => vi.stubEnv("VOICE_TOOL_SECRET", "test-secret"));
 
+describe("the off switch", () => {
+  it("stops new calls before a credit is touched, but not the ones that are running", async () => {
+    vi.resetModules();
+    vi.stubEnv("VOICE_PROVIDER", "off");
+    const { callsEnabled, voiceProvider } = await import("@/lib/voice/provider");
+    expect(callsEnabled()).toBe(false);
+    expect(() => voiceProvider()).toThrow(/VOICE_PROVIDER/);
+    expect(voiceProvider("mock").id).toBe("mock");
+  });
+});
+
 describe("the greeting", () => {
   const base = { language: "de", name: "Mia", mode: "socratic", topic: null, firstCall: false, resumed: false } as const;
 

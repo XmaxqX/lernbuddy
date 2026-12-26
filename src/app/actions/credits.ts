@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
-import { stubPurchases } from "@/lib/billing/stripe";
+import { stubPurchases } from "@/lib/billing/enabled";
 import { CREDIT_PACKS } from "@/lib/credit-packs";
 import { addCredits } from "@/lib/credits";
 

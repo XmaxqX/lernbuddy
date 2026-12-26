@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { LanguageSwitch } from "@/components/shell/language-switch";
+import { LegalFooter } from "@/components/shell/legal-footer";
 import { Wordmark } from "@/components/shell/wordmark";
 import { Welcome } from "@/components/welcome/welcome";
 import { getProfile } from "@/lib/data/profile";
@@ -25,6 +26,7 @@ export default async function WelcomePage() {
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-14">
         <Welcome consented={profile.consentAt !== null} minAge={publicEnv.minAge} name={profile.name} />
       </main>
+      <LegalFooter className="max-w-xl" />
     </>
   );
 }

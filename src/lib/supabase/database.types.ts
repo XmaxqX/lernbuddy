@@ -415,6 +415,26 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"withdrawals": {
+                  Row: {
+                    "confirmed_at": string | null,"created_at": string,"credits": number | null,"email": string,"handled_at": string | null,"id": string,"name": string,"order_number": string,"purchase_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_at"?: string | null,"created_at"?: string,"credits"?: number | null,"email": string,"handled_at"?: string | null,"id"?: string,"name": string,"order_number": string,"purchase_id"?: string | null
+                  }
+                  Update: {
+                    "confirmed_at"?: string | null,"created_at"?: string,"credits"?: number | null,"email"?: string,"handled_at"?: string | null,"id"?: string,"name"?: string,"order_number"?: string,"purchase_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "withdrawals_purchase_id_fkey"
+      columns: ["purchase_id"]
+isOneToOne: false
+      referencedRelation: "purchases"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {

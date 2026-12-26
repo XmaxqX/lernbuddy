@@ -13,7 +13,7 @@ import { coverClass, type Subject } from "@/lib/subjects";
 import type { LearningMode } from "@/lib/tutor/modes";
 import { cn } from "@/lib/utils";
 import { post } from "@/lib/voice/client/api";
-import type { CallState, VoiceConnection } from "@/lib/voice/types";
+import type { CallState, VoiceConnection, VoiceProviderId } from "@/lib/voice/types";
 
 import { type MicrophoneAnswer, requestMicrophone } from "./microphone";
 import { handOverCall } from "./pending-call";
@@ -27,7 +27,7 @@ interface PreCallProps {
   subjects: Subject[];
   documents: MaterialOption[];
   balance: number;
-  demo: boolean;
+  provider: VoiceProviderId;
 }
 
 type Problem = { kind: "microphone"; reason: Exclude<MicrophoneAnswer, "ready"> } | { kind: "server"; text: string };
@@ -42,7 +42,7 @@ export function PreCall({
   subjects,
   documents,
   balance,
-  demo,
+  provider,
 }: PreCallProps) {
   const t = useTranslations("call");
   const modes = useTranslations("modes");
@@ -72,8 +72,9 @@ export function PreCall({
 
   // Load the voice code while the student is still reading.
   useEffect(() => {
-    if (!demo) void import("./transports/elevenlabs");
-  }, [demo]);
+    if (provider === "gemini-live") void import("./transports/gemini-live");
+    if (provider === "elevenlabs") void import("./transports/elevenlabs");
+  }, [provider]);
 
   function start() {
     setProblem(null);
@@ -199,9 +200,9 @@ export function PreCall({
       )}
 
       <p className="mt-5 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
-        {demo ? `${t("demo")} ` : null}
+        {provider === "mock" ? `${t("demo")} ` : null}
         {t("transcribed")}{" "}
-        <Link href="/privacy" className="text-foreground underline underline-offset-4">
+        <Link href="/datenschutz" className="text-foreground underline underline-offset-4">
           {t("privacy")}
         </Link>
       </p>

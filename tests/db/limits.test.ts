@@ -73,3 +73,29 @@ describe("purchases", () => {
     await expect(t.asStudent(student, () => t.db.query("update public.profiles set human_checked_at = now()"))).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("withdrawals", () => {
+  const send = (purchase: string | null, credits: number | null = null) =>
+    t.asServer(() =>
+      t.db.query<{ id: string }>("insert into public.withdrawals (name, email, order_number, credits, purchase_id) values ('Mia', 'mia@example.at', 'LB-1', $1, $2) returning id", [
+        credits,
+        purchase,
+      ]),
+    );
+
+  it("outlive the account, because the money still has to go back", async () => {
+    const student = await t.createStudent();
+    const { rows } = await t.asServer(() => t.db.query<{ id: string }>("insert into public.purchases (user_id, credits, amount_cents) values ($1, 5, 1999) returning id", [student]));
+    const [{ id }] = (await send(rows[0].id)).rows;
+    await t.db.query("delete from auth.users where id = $1", [student]);
+    const left = await t.db.query<{ purchase_id: string | null }>("select purchase_id from public.withdrawals where id = $1", [id]);
+    expect(left.rows).toEqual([{ purchase_id: null }]);
+  });
+
+  it("are only for the server", async () => {
+    await send(null, 2);
+    const student = await t.createStudent();
+    await expect(t.asStudent(student, () => t.db.query("select * from public.withdrawals"))).rejects.toThrow(/permission denied/);
+    await expect(send(null, 0)).rejects.toThrow(/check constraint/);
+  });
+});

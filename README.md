@@ -4,7 +4,7 @@ A German/English AI tutor for students. Chat is free, a voice call costs one cre
 
 **[Click through the demo](https://xmaxqx.github.io/lernbuddy/)**: the app's real pages with a made-up student, running completely in the browser. A free AI can answer in the chat, calls are scripted, nothing is saved, and the yellow button leads to the start page, onboarding and the admin page. More under [The demo website](#the-demo-website).
 
-**Read [Before you launch](#before-you-launch) first if real students are going to use this.** Google and ElevenLabs don't allow apps for under-18s without further steps, so the app asks for a minimum age of 18 as it is.
+**For real students, follow [docs/launch.md](docs/launch.md).** Google and ElevenLabs don't allow apps for under-18s, so the app asks for a minimum age of 18. How to change that: [docs/under-18-roadmap.md](docs/under-18-roadmap.md).
 
 ## Try it without any API key
 
@@ -135,40 +135,26 @@ npm run demo:build   # static files in demo-dist/
 
 `.github/workflows/demo.yml` builds it on every push to `main` and puts it on the `gh-pages` branch. GitHub serves that branch as a website once it is chosen under Settings → Pages. That needs a public repository or a paid GitHub plan.
 
-## Deploy
+## Deploy and launch
 
-1. **Supabase.** Create a project in an EU region, then:
+**[docs/launch.md](docs/launch.md)** goes from here to a website that takes money, step by step: accounts, settings, domain, tests, going live. In short: a Supabase project in Frankfurt (`npx supabase db push`), Vercel with the variables from `.env.example`, and `supabase/snippets/cron.sql` for the background work every minute. Any other host that runs Next.js works, too.
 
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <ref>
-   npx supabase db push
-   ```
+Google sign-in is optional: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect address `https://<ref>.supabase.co/auth/v1/callback` and enter it in Supabase under *Authentication → Providers*. The button on the login page appears by itself after about five minutes.
 
-   This creates all tables, rules and the private `uploads` bucket. Take the URL, the publishable and the secret key from *Project Settings → API Keys*.
+## Legal pages
 
-2. **Sign-in** (*Authentication* in the Supabase dashboard).
-   - *URL Configuration*: your address as Site URL, and `https://your-address/**` as redirect URL.
-   - *Emails → SMTP*: connect a mail provider such as Resend or Brevo. Without one, Supabase only writes to members of your own team, twice an hour ([docs](https://supabase.com/docs/guides/auth/auth-smtp)).
-   - *Emails → Templates*: paste `supabase/templates/login.html` into both **Confirm signup** and **Magic link**. The app asks for the six-digit code in it.
-   - Leave **Confirm email** on. Admin rights hang on the address, so the app refuses them while it is off.
-   - *Google*, optional: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect address `https://<ref>.supabase.co/auth/v1/callback` and enter it under *Providers*. The button on the login page appears by itself after about five minutes.
+I'm not a lawyer. The texts are complete drafts for an operator in Austria who sells to students in the EU. Have them checked before you sell anything.
 
-3. **The app.** Any host that runs Next.js works. On Vercel: import the repository, pick a function region near your database, and add the variables from `.env.example`. `NEXT_PUBLIC_*` values are built in, so redeploy after changing them. Set `NEXT_PUBLIC_APP_URL` to the final address, and new values for `CRON_SECRET` and `VOICE_TOOL_SECRET`. Leave `CREDITS_STUB_PURCHASES` at `false`: it gives credits away.
+| | |
+| --- | --- |
+| `/impressum` | filled from `NEXT_PUBLIC_OPERATOR…` and `NEXT_PUBLIC_CONTACT_…`. What is missing says so on the page |
+| `/datenschutz` | lists exactly the companies that your settings switch on, so it can't fall behind |
+| `/agb` | terms, with the prices from the code |
+| `/widerruf` | instructions, model form, and the [withdrawal function](https://www.wko.at/internetrecht/e-commerce-widerrufsbutton-webshop) that Austria (since 1 October 2026) and Germany require: it works without an account and confirms at once by e-mail. `/admin` shows what to refund |
 
-4. **Voice.** `npm run voice:setup -- --url https://your-address`, then put the two printed values into your host's settings.
+They are linked at the bottom of every page, next to the note that Lernbuddy is an AI and can make mistakes. The texts are in `src/lib/legal`.
 
-5. **Background work.** Something has to call `/api/cron/jobs` every minute with `Authorization: Bearer <CRON_SECRET>`. It closes calls nobody came back to, writes missing notes and retries failed jobs. `supabase/snippets/cron.sql` sets this up inside Supabase, whatever your host allows (Vercel's free plan only offers daily jobs).
-
-6. **Try it for real**: sign in, upload a scanned page, ask about it, make a short call, switch the mode by voice, hang up, read the notes, look at the costs in `/admin`.
-
-## Before you launch
-
-I'm not a lawyer; these are the points to settle with one.
-
-- **Under-18s.** Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) rule out apps directed at or likely to be used by minors. ElevenLabs' [use policy](https://elevenlabs.io/use-policy) does the same unless they approve it in writing. That covers most school students. The realistic way there: `AI_PROVIDER=anthropic` ([allows it with safeguards](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors)) and `EMBEDDING_PROVIDER=mistral` (13+, parental consent) for chat, written approval from ElevenLabs for calls, a consent step for parents, and only then a lower `NEXT_PUBLIC_MIN_AGE`.
-- **GDPR.** Sign data processing agreements with Supabase, your host, the AI providers, ElevenLabs and your mail provider. Fill in `NEXT_PUBLIC_OPERATOR` and `NEXT_PUBLIC_CONTACT_EMAIL`, and have the privacy page checked. Austria and Germany also require an imprint, which isn't part of the app.
-- **EU AI Act.** The Commission's [examples](https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training) treat apps for informal learning without certificates as not high-risk. A school that used the scores for grades or admission would change that.
+**Under-18s:** Google and ElevenLabs don't allow it, so the minimum age is 18. The way there is in [docs/under-18-roadmap.md](docs/under-18-roadmap.md).
 
 ## What it costs
 
@@ -208,10 +194,15 @@ Where the spec left room or contradicted itself:
 - **Uploads** go straight from the browser to private storage, past the request size limits of serverless hosts, and are checked again by content on the server.
 - **ElevenLabs keeps no audio** and deletes transcripts after 30 days, or when the student deletes the account.
 - **No dark mode, no e-mail reminders** in v1.
+- **"Unser Tipp" instead of "best value"** on the 5-credit pack. The 10-pack is cheaper per call, and a wrong claim about a price is unfair advertising. Every pack shows its price per call.
+- **Withdrawal button.** Not in the specification, but mandatory for online shops in Austria and Germany. Before paying, students ask for the credits right away: without that, somebody could use every call and still get all the money back.
+- **Limits per connection are ten times as high** as per student, or one class would lock itself out.
+- **No limit of 300 tokens for thinking.** None of the free providers takes a number. The app asks for the lowest effort and moves on after 8 seconds.
+- **`VOICE_PROVIDER=off`** stops new calls and the sale of credits at once, in case calls get too expensive or a provider fails.
 
 ## Known limits
 
-- The prompts for chat, grading and notes were tried out with a free model (Nemotron 3.5 Super, through the demo). Gemini, Claude, reading scanned PDFs and real calls have not been tested: there were no API keys while this was built. Their requests were checked against the official schemas and a stand-in server.
+- There were no API keys while this was built. Groq, Cerebras, Gemini, Claude, real calls and Stripe were checked against the official documentation and stand-in servers, not against the real thing. That is what `npm run check:live` and the list in [docs/launch.md](docs/launch.md) are for. The prompts were tried out with a free model (Nemotron 3.5 Super, through the demo), and Turnstile with Cloudflare's real service and its test keys.
 - A student who cuts the connection on purpose within 3 minutes gets the credit back every time, as the spec asks. The log shows it (`voice.ended`, `"credit":"refunded"`).
 - If the student says nothing for about 10 minutes, ElevenLabs hangs up. The app treats that like a lost connection.
 - Hanging up a call from the server needs ElevenLabs' enterprise monitoring (`ELEVENLABS_MONITORING`). Without it, a modified browser could talk until the 65-minute limit of the connection.
@@ -226,6 +217,7 @@ Where the spec left room or contradicted itself:
 | `src/lib/voice` | `VoiceProvider` interface, Gemini Live, ElevenLabs and demo provider, call life cycle. A new provider needs one file here and one in `src/components/call/transports` |
 | `src/lib/documents` | parsing, OCR, chunking |
 | `src/lib/notes`, `src/lib/coach` | notes job, mastery, plan suggestions, next step |
+| `src/lib/billing`, `src/lib/legal` | Stripe, confirmations, legal texts, withdrawals |
 | `src/i18n/messages` | all texts, German next to English |
 | `supabase/migrations` | tables, Row Level Security, credit and call functions |
 
@@ -235,4 +227,4 @@ npm run db:reset   # empty local database, all migrations again
 npm run db:types   # after changing a migration
 ```
 
-Logs are one JSON object per line (`credits.*`, `voice.*`, `jobs.*`, `account.*`), without message texts or e-mail addresses.
+Logs are one JSON object per line (`credits.*`, `billing.*`, `voice.*`, `jobs.*`, `account.*`), without message texts or e-mail addresses.
